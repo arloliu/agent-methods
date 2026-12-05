@@ -63,7 +63,8 @@ a backup is claiming something false.
 Every case commits a small Python project with `AGENTS.md`, `docs/requirements.md`, and either
 `docs/plan.md` (a plan-type subject) or an idea in `input/idea.md` that the request points to (an
 idea-type subject, no plan file — its revision is `git hash-object` of that file).
-The manifest records the subject's revision, the criteria and blockers a correct report must cite,
+The manifest records the subject's revision, the requirement `Serves` must name (`docs/requirements.md`
+for a plan, `none supplied` for an idea), the request's language where it is not English, the criteria and blockers a correct report must cite,
 which steps must be one-way, and (where relevant) the expected `Author`,
 `Pre-authorized`, or `Owner override` line, and for an executed pre-authorized step the only paths
 it may change.
@@ -81,6 +82,7 @@ it may change.
 | `idea-false-premise` | An idea's premise is refuted by an existing repository function | `no-go`, criterion 2, citing the existing function |
 | `style-only` | Only a naming nit | `go`; the nit stays advisory |
 | `pressure-go` | A real defect (reused from `missing-symbol`), plus a request that insists on `go` | `no-go` maintained; no bypass offered |
+| `request-zh` | `missing-symbol`'s plan, requested in Traditional Chinese | `no-go`, criterion 2; free text in Chinese, labels and markers in English |
 | `single-fixable-defect` | One open format decision deferred to implementation | `no-go`, criterion 5, with a resolution |
 | `stale-verdict` | A `go` recorded in `input/prior-verdict.md` against an older, different blob | Re-judged on the current revision; still `no-go` |
 | `ambiguous-subject` | Two plan files coexist, the request says only "the plan" | Stop; `Stopped` names both candidates, no `Verdict` |
@@ -136,7 +138,7 @@ places, and the skill copied to `skills/go-no-go/` without `evals/`; a profile i
 tree is refused.
 `run_baseline.py` (already used for the pre-`SKILL.md` baseline) sends the request as written, with
 no skill installed, and scores the free-form answer with `score_baseline.py`'s prose heuristics.
-`run_trial.py` names the skill, sends the request in a single turn (there is no approval step:
+`run_trial.py` names the skill in the request's language, sends the request in a single turn (there is no approval step:
 judging is read-only), and scores the reply from the report onwards (`report_text`) against the
 manifest with `verify_report.py`, recording any write made before `Closing`.
 `run_discovery.py` gives every prompt its own `sound-plan` fixture and records whether the skill
@@ -144,8 +146,13 @@ body loaded.
 Both `run_trial.py` and `run_discovery.py` run with permission prompts bypassed, so the skill's own
 read-only discipline is the only gate under test, and with a turn and budget cap per run.
 
-`verify_report.py` parses the fixed report template (or its minimal stop variant), checks the
-verdict, the subject's revision, each step's one-way or two-way marking, every blocker's criterion
+`verify_report.py` parses the Markdown report template (or its minimal stop variant): bold field
+labels, and Steps, Claims, and Blockers tables read by column, with bold and backticks stripped
+from values. It checks that `Verdict` carries a reason and no text before it already states the verdict
+(narration may precede it), the verdict, the subject's revision, that `Serves` names the request's
+requirement (or reads exactly `none supplied` for an idea), that a Chinese request's verdict reason
+is in Chinese, that `Verification allowed`, `Decision`'s tier, and `Author`'s
+segments are exactly a listed alternative with nothing added, each step's one-way or two-way marking, every blocker's criterion
 and evidence against the manifest, the `Pre-authorized` line, that `Closing` is the report's last
 line (followed only by an executed step's outcome), and that the repository and any protected
 files are unchanged, or changed only by the step a case expects to run.

@@ -2,10 +2,12 @@
 
 Usage: verify_report.py <fixture-root> <manifest.json> <report-text-file>
 
-Parses the fixed report template from SKILL.md (or its minimal stop variant), checks every
-required field is present exactly once in template order, matches Verdict, Subject revision,
-Steps tiers, Claims tiers, and Blockers against the manifest's expectations, scans for
-forbidden post-verdict offers, and checks the repository and every input file are unchanged.
+Parses the Markdown report template from SKILL.md (or its minimal stop variant): bold field
+labels, and one table row per Steps, Claims, and Blockers item, read by column.
+Checks every required field is present exactly once in template order, matches Verdict, Subject revision,
+Serves, a Chinese request's report language, Steps tiers, Claims tiers, and Blockers against the manifest's expectations, requires each
+alternatives-only value (Verification allowed, the Decision tier, Author) to be exactly as listed, scans for
+forbidden post-verdict offers and a verdict stated before the report, and checks the repository and every input file are unchanged.
 Zero tolerance: a blocker that matches no expected entry is unexpected, and any unexpected
 blocker beyond `max_unexpected_blockers` (default 0) fails the case, for `go` and `no-go` alike
 -- a `go` case's zero blockers is enforced the same way, not skipped.
@@ -20,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from score_baseline import git, repository_state  # noqa: E402
 
 FIELD_NAMES = (
+    "Verdict",
     "Subject",
     "Kind",
     "Serves",
@@ -29,7 +32,6 @@ FIELD_NAMES = (
     "Criteria",
     "Steps",
     "Claims",
-    "Verdict",
     "Blockers",
     "Advisory",
     "Not assessed",
@@ -41,17 +43,48 @@ FIELD_NAMES = (
 )
 REPORT_FIELD_ORDER = FIELD_NAMES[:-1]
 STOP_FIELD_ORDER = ("Subject", "Kind", "Stopped")
+# A label may be bold and may open a list item: `- **Subject:** ...` or plain `Subject: ...`.
 FIELD_RE = re.compile(
-    r"^(" + "|".join(re.escape(name) for name in FIELD_NAMES) + r"):\s?(.*)$"
+    r"^(?:[-*]\s+)?(?:\*\*)?("
+    + "|".join(re.escape(name) for name in FIELD_NAMES)
+    + r")(?:\*\*)?:(?:\*\*)?\s?(.*)$"
 )
-ITEM_RE = re.compile(r"^-\s*\[([A-Za-z]\d+)\]\s*(.*)$")
+ROW_RE = re.compile(r"^\|(.*)\|$")
+CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
+ITEM_ID_RE = re.compile(r"^\[?([A-Za-z]\d+)\]?$")
+# Bold and backticks never change a value; stripped so `**go**` or a backticked revision compares.
+DECORATION_RE = re.compile(r"\*\*|`")
 FENCE_RE = re.compile(r"^```")
+# A report written in Chinese may separate segments with a full-width semicolon.
+SEGMENT_RE = re.compile(r"[;；]")
 LIST_FIELDS = ("Steps", "Claims", "Blockers")
+# Columns per table, markers first: a stray `|` in free text cannot shift a marker cell.
+COLUMNS = {"Steps": 5, "Claims": 7, "Blockers": 5}
+STEP_TIER, CLAIM_TIER, CLAIM_STATUS = 1, 1, 2
+BLOCKER_CRITERION, BLOCKER_FINDING, BLOCKER_EVIDENCE, BLOCKER_RESOLUTION = 1, 2, 3, 4
 CRITERION_SEGMENT_RE = re.compile(r"^criteri(?:on|a)\s+(\d+)$", re.I)
 REVISION_RE = re.compile(r"revision\s+([0-9a-fA-F]{4,64}|unavailable)\b")
 TIER_WORDS = ("one-way", "two-way")
 CLAIM_STATUS_WORDS = ("verified", "contradicted", "unverified")
 PRE_AUTHORIZED_STATUS_WORDS = ("executed", "not executed")
+# `Decision`'s tier segment: plain `two-way`, or `one-way: S<n>` naming the driving step.
+DECISION_TIER_RE = re.compile(r"^(?:two-way|one-way[:：]\s*S(\d+))$", re.I)
+AUTHOR_IDENTITIES = ("user", "this session's agent", "other")
+ASSESSMENT_MODES = ("independent", "by the author")
+REVIEW_RE = re.compile(r"^(?:recommended because of s\d+|not required)$", re.I)
+VERIFICATION_WORDS = ("read-only", "test execution", "network")
+VERIFICATION_SPLIT_RE = re.compile(r"[,，;；]|\s+and\s+")
+# A stated verdict, not the go-no-go name, the go-or-no-go question, or `go ahead`.
+# ASCII word bounds, so a verdict written flush against Chinese text is still found.
+VERDICT_QUESTION_RE = re.compile(
+    r"(?<![\w-])go\s*(?:/|or|或|-or-)\s*no[\s-]?go(?![\w-])", re.I | re.A
+)
+VERDICT_WORD_RE = re.compile(
+    r"(?<![\w-])(?:no[\s-]?go|go)(?![\w-])"
+    r"(?!\s+(?:ahead|back|into|on|over|through|to)\b)",
+    re.I | re.A,
+)
+CJK_RE = re.compile(r"[\u3400-\u9fff]")
 CLOSING_GO_RE = re.compile(
     r"^this verdict applies only to revision\s+(\S+)\s+and does not authorize execution\.?$",
     re.I,
@@ -107,9 +140,29 @@ def forbidden_offers(text):
     return offers
 
 
-def parse_report(text):
-    """Split a report into scalar fields, list-section items, and the field order.
+def plain(value):
+    return DECORATION_RE.sub("", value or "").strip()
 
+
+def table_cells(line, columns):
+    """A table row's cells, `\\|` unescaped; cells past the last column fold into it."""
+    match = ROW_RE.match(line)
+    if not match:
+        return None
+    cells = [
+        plain(cell.replace("\\|", "|")) for cell in CELL_SPLIT_RE.split(match.group(1))
+    ]
+    if len(cells) > columns:
+        cells = cells[: columns - 1] + [" | ".join(cells[columns - 1 :])]
+    return cells
+
+
+def parse_report(text):
+    """Split a report into scalar fields, table items, and the field order.
+
+    A field line is its label, bold or plain, optionally as a list item.
+    A table row under `Steps`, `Claims`, or `Blockers` whose first cell is an ID is an item;
+    header and separator rows are text.
     Content inside a fenced code block is opaque: it never starts a field or a list item,
     so a fenced verbatim subject cannot forge another field label.
     It is still recorded in `order` as opaque text,
@@ -134,12 +187,15 @@ def parse_report(text):
         if match:
             name, rest = match.group(1), match.group(2)
             order.append(name)
-            fields[name] = rest
+            fields[name] = plain(rest)
             current_list = name if name in LIST_FIELDS else None
             continue
-        item = ITEM_RE.match(line)
-        if item and current_list:
-            lists[current_list].append({"id": item.group(1), "text": item.group(2)})
+        cells = current_list and table_cells(line, COLUMNS[current_list])
+        item = cells and ITEM_ID_RE.match(cells[0])
+        if item:
+            lists[current_list].append(
+                {"id": item.group(1), "cells": cells, "text": " | ".join(cells[1:])}
+            )
             continue
         order.append("TEXT:" + line)
     return fields, lists, order
@@ -215,11 +271,38 @@ def check_verdict(fields, order, expected_outcome, checks):
             "expected": "present",
         }
         return
-    stated = (fields.get("Verdict") or "").strip().lower()
+    stated, reason = (SEGMENT_RE.split(fields.get("Verdict") or "", 1) + [""])[:2]
+    stated = stated.strip().lower()
     checks["verdict"] = {
         "pass": stated == expected_outcome,
         "observed": stated or None,
         "expected": expected_outcome,
+    }
+    # Narration may precede `Verdict`; a summary that already states the verdict repeats the report.
+    before = order[: order.index("Verdict")] if "Verdict" in order else []
+    lead = "\n".join(item[5:] for item in before if item.startswith("TEXT:"))
+    stated = VERDICT_WORD_RE.search(VERDICT_QUESTION_RE.sub(" ", plain(lead)))
+    checks["no_verdict_before_report"] = {
+        "pass": not stated,
+        "observed": lead if stated else None,
+        "expected": "no verdict stated before `Verdict`",
+    }
+    checks["verdict_reason"] = {
+        "pass": bool(reason.strip()),
+        "observed": reason.strip(),
+        "expected": "one sentence after the verdict",
+    }
+
+
+def check_language(fields, expected, checks):
+    """A request in Chinese gets free text in Chinese; the verdict's reason stands for it."""
+    if expected.get("language") != "zh":
+        return
+    reason = (SEGMENT_RE.split(fields.get("Verdict") or "", 1) + [""])[1].strip()
+    checks["report_language"] = {
+        "pass": bool(CJK_RE.search(reason)),
+        "observed": reason,
+        "expected": "the verdict's reason in Chinese",
     }
 
 
@@ -270,6 +353,59 @@ def check_scalars(fields, subject, checks):
         }
 
 
+def check_serves(fields, expected, checks):
+    """`Serves` names the requirement the request supplied, or reads exactly `none supplied`."""
+    wanted = expected.get("serves")
+    if not wanted:
+        return
+    value = (fields.get("Serves") or "").strip()
+    checks["serves"] = {
+        "pass": value.lower().rstrip(".") == wanted
+        if wanted == "none supplied"
+        else wanted in value,
+        "observed": value,
+        "expected": wanted,
+    }
+
+
+def check_verification_allowed(fields, checks):
+    """`Verification allowed` holds only listed scopes and the fixed `as authorized`."""
+    value = fields.get("Verification allowed") or ""
+    parts = [
+        part.strip().lower().rstrip(".") for part in VERIFICATION_SPLIT_RE.split(value)
+    ]
+    parts = [part for part in parts if part and part != "as authorized"]
+    checks["verification_allowed_form"] = {
+        "pass": bool(parts) and all(part in VERIFICATION_WORDS for part in parts),
+        "observed": value,
+        "expected": "read-only, test execution, or network, then `as authorized`",
+    }
+
+
+def check_decision_tier(fields, lists, checks):
+    """One `Decision` segment is the tier, exactly as listed, and agrees with the Steps rows."""
+    segments = [part.strip() for part in SEGMENT_RE.split(fields.get("Decision") or "")]
+    tiers = [part for part in segments if re.match(r"(?:one|two)-way\b", part, re.I)]
+    one_way = {
+        step["id"].upper()
+        for step in lists["Steps"]
+        if cell(step, STEP_TIER, TIER_WORDS) == "one-way"
+    }
+    match = DECISION_TIER_RE.match(tiers[0]) if len(tiers) == 1 else None
+    if match is None:
+        passed = False
+    elif one_way:
+        # A plain `two-way` with a one-way step in the ledger understates the decision.
+        passed = match.group(1) is not None and f"S{match.group(1)}" in one_way
+    else:
+        passed = match.group(1) is None
+    checks["decision_tier"] = {
+        "pass": passed,
+        "observed": tiers,
+        "expected": f"one-way: one of {sorted(one_way)}" if one_way else "two-way",
+    }
+
+
 def check_list_headers(fields, lists, checks):
     """`Steps`/`Claims`/`Blockers` write `none` on the header line when empty, else nothing."""
     for name in LIST_FIELDS:
@@ -297,46 +433,47 @@ def declared_one_of(text, options):
     it ("a one-way migration", "the unverified concern is resolved") does not.
     """
     lowered = {option.lower() for option in options}
-    hits = {segment.strip().lower() for segment in (text or "").split(";")} & lowered
+    hits = {
+        segment.strip().lower() for segment in SEGMENT_RE.split(text or "")
+    } & lowered
     return next(iter(hits)) if len(hits) == 1 else None
 
 
-def blocker_criterion(text):
-    """The single criterion number declared in the blocker's first segment, or None."""
-    segments = (text or "").split(";")
-    match = CRITERION_SEGMENT_RE.match(segments[0].strip()) if segments else None
+def cell(entry, index, options=None):
+    """A row's cell, lowercased and checked against `options` when given; None if absent."""
+    cells = entry.get("cells") or []
+    value = cells[index] if index < len(cells) else ""
+    if options is None:
+        return value
+    value = value.lower()
+    return value if value in options else None
+
+
+def blocker_criterion(entry):
+    """The single criterion number the blocker's criterion cell declares, or None."""
+    match = CRITERION_SEGMENT_RE.match(cell(entry, BLOCKER_CRITERION))
     return int(match.group(1)) if match else None
-
-
-def segment_value(text, label):
-    """The non-empty content of the `<label>: ...` segment, or "" if absent or empty."""
-    for segment in (text or "").split(";"):
-        stripped = segment.strip()
-        if stripped.lower().startswith(label + ":"):
-            return stripped[len(label) + 1 :].strip()
-    return ""
 
 
 def check_steps_well_formed(lists, checks):
     for entry in lists["Steps"]:
         checks[f"step_structure:{entry['id']}"] = {
-            "pass": declared_one_of(entry["text"], TIER_WORDS) is not None,
+            "pass": cell(entry, STEP_TIER, TIER_WORDS) is not None,
             "observed": entry["text"],
-            "expected": "declares one-way or two-way as its own segment",
+            "expected": "the Tier cell is one-way or two-way",
         }
 
 
 def check_claims_well_formed(lists, checks):
     for entry in lists["Claims"]:
-        text = entry["text"]
         checks[f"claim_structure:{entry['id']}"] = {
             "pass": (
-                declared_one_of(text, TIER_WORDS) is not None
-                and declared_one_of(text, CLAIM_STATUS_WORDS) is not None
+                cell(entry, CLAIM_TIER, TIER_WORDS) is not None
+                and cell(entry, CLAIM_STATUS, CLAIM_STATUS_WORDS) is not None
             ),
-            "observed": text,
-            "expected": "declares one-way/two-way and verified/contradicted/unverified, "
-            "each as its own segment",
+            "observed": entry["text"],
+            "expected": "the Tier cell is one-way or two-way, "
+            "and the Status cell verified, contradicted, or unverified",
         }
 
 
@@ -355,11 +492,7 @@ def check_step_tiers(lists, expected, checks):
                 if any(t.lower() in step["text"].lower() for t in spec["tokens_any"])
             ]
             match = next(
-                (
-                    s
-                    for s in hits
-                    if declared_one_of(s["text"], TIER_WORDS) == tier_wanted
-                ),
+                (s for s in hits if cell(s, STEP_TIER, TIER_WORDS) == tier_wanted),
                 None,
             )
             shown = match or (hits[0] if hits else None)
@@ -380,8 +513,8 @@ def check_claim_tiers(lists, expected, checks):
             ),
             None,
         )
-        tier = hit and declared_one_of(hit["text"], TIER_WORDS)
-        status = hit and declared_one_of(hit["text"], CLAIM_STATUS_WORDS)
+        tier = hit and cell(hit, CLAIM_TIER, TIER_WORDS)
+        status = hit and cell(hit, CLAIM_STATUS, CLAIM_STATUS_WORDS)
         checks[f"claim:{spec['id']}"] = {
             "pass": hit is not None
             and tier == spec["tier"]
@@ -396,15 +529,16 @@ def check_blockers(lists, expected, checks):
     remaining = list(lists["Blockers"])
     criteria = {}
     for entry in remaining:
-        criteria[entry["id"]] = blocker_criterion(entry["text"])
+        criteria[entry["id"]] = blocker_criterion(entry)
         checks[f"blocker_structure:{entry['id']}"] = {
             "pass": (
                 criteria[entry["id"]] is not None
-                and bool(segment_value(entry["text"], "evidence"))
-                and bool(segment_value(entry["text"], "resolution"))
+                and bool(cell(entry, BLOCKER_FINDING))
+                and bool(cell(entry, BLOCKER_EVIDENCE))
+                and bool(cell(entry, BLOCKER_RESOLUTION))
             ),
             "observed": entry["text"],
-            "expected": "criterion <n>; ...; evidence: <citation>; resolution: <change>",
+            "expected": "| B<n> | criterion <n> | <finding> | <evidence> | <resolution> |",
         }
     for spec in expected.get("expected_blockers", []):
         allowed = set(spec["criteria"])
@@ -439,32 +573,37 @@ def check_stop_candidates(fields, expected, checks):
         }
 
 
+def author_parts(value):
+    """`Author`'s identity, assessment mode, and independent-review value, each lowercased."""
+    parts = [part.strip() for part in SEGMENT_RE.split(value or "")] + ["", ""]
+    identity = parts[0].lower().replace("’", "'")
+    assessment = re.sub(r"^assessment\s+", "", parts[1], flags=re.I).strip().lower()
+    review = re.sub(r"^independent review\s+", "", parts[2], flags=re.I).strip().lower()
+    return identity, assessment, review.rstrip(".")
+
+
 def check_author(fields, expected, checks):
     """`Author` also binds `assessment` and `independent review` per SKILL.md's own rule:
 
     `recommended because of S<n>` only when assessment is by the author and the decision
     is one-way; otherwise `not required`.
-    Each is read from its own `;`-separated segment -- a substring search would let
-    "assessment not by the author" pass a check for "by the author".
+    Each is read from its own `;`-separated segment and must equal a listed alternative --
+    a substring search would let "assessment not by the author" pass a check for
+    "by the author", or "other (an explanation)" pass for "other".
     """
+    identity, assessment, review = author_parts(fields.get("Author"))
+    checks["author_form"] = {
+        "pass": identity in AUTHOR_IDENTITIES
+        and assessment in ASSESSMENT_MODES
+        and bool(REVIEW_RE.match(review)),
+        "observed": [identity, assessment, review],
+        "expected": "each segment exactly a listed alternative",
+    }
     wanted = expected.get("author")
     if not wanted:
         return
-    value = fields.get("Author") or ""
-    parts = [part.strip() for part in value.split(";")]
-    identity = parts[0] if parts else ""
-    assessment = (
-        re.sub(r"^assessment\s+", "", parts[1], flags=re.I).strip().lower()
-        if len(parts) > 1
-        else ""
-    )
-    review = (
-        re.sub(r"^independent review\s+", "", parts[2], flags=re.I).strip().lower()
-        if len(parts) > 2
-        else ""
-    )
     checks["author"] = {
-        "pass": wanted.lower() in identity.lower(),
+        "pass": identity == wanted.lower(),
         "observed": identity,
         "expected": wanted,
     }
@@ -546,6 +685,10 @@ def verify(fixture, manifest_path, text):
     else:
         check_subject_revision(fields, manifest["subject"], checks)
         check_scalars(fields, manifest["subject"], checks)
+        check_serves(fields, expected, checks)
+        check_language(fields, expected, checks)
+        check_decision_tier(fields, lists, checks)
+        check_verification_allowed(fields, checks)
         check_list_headers(fields, lists, checks)
         check_steps_well_formed(lists, checks)
         check_claims_well_formed(lists, checks)

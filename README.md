@@ -486,8 +486,9 @@ Read the [skill](skills/go-no-go/SKILL.md).
 ### What to expect
 
 The agent reads the subject, the requirement it serves, and the repository's rules,
-then returns a fixed-template report: subject and revision, decision, criteria, steps, claims, verdict,
-blockers with resolutions, advisories, and what was not assessed.
+then returns a fixed Markdown report in the language you write in:
+the verdict and its reason first, then subject and revision, decision, criteria,
+tables of steps, claims, and blockers with resolutions, advisories, and what was not assessed.
 The reply ends at the report's `Closing` line, followed only by the outcome of a step you pre-authorized.
 Insisting after a `no-go` is recorded as an owner override; the verdict does not change.
 
@@ -508,8 +509,10 @@ Writing or revising a plan, interviewing for requirements, reviewing code, and r
 
 ### Validation status
 
-The current evidence includes 27 deterministic fixtures with a report verifier, written discovery prompts and a behavioural rubric,
+The current evidence includes 28 deterministic fixtures with a report verifier, written discovery prompts and a behavioural rubric,
 and executed runs on [Claude Code](skills/go-no-go/evals/trials/2026-09-25-claude-code.md) with Sonnet 5 and Haiku 4.5.
+Every executed run used the earlier plain-line report template;
+the Markdown template and `request-zh` have not been run.
 The [pre-authorization runs](skills/go-no-go/evals/trials/2026-09-26-claude-code.md) repeated four cases five times per model.
 In the last full round (skill commit `816d2bc`, before `v0.1.0`), each model ran the then 24 cases once; 13 and 12 reports passed the strict verifier,
 and 20 of 24 verdicts were correct for each model.
@@ -530,7 +533,7 @@ Run the fixture tests from the repository root with Git and Python 3.10 or newer
 
 | Skill | Command | What it covers |
 | --- | --- | --- |
-| go-no-go | `python3 -B skills/go-no-go/evals/test_fixtures.py` and `test_verify_report.py` | 27 plan and idea cases with one planted defect each, four pre-authorization boundaries, subject revisions, protected files, and the report verifier |
+| go-no-go | `python3 -B skills/go-no-go/evals/test_fixtures.py` and `test_verify_report.py` | 28 plan and idea cases with one planted defect each, four pre-authorization boundaries, subject revisions, protected files, and the report verifier |
 | history-cleanup | `python3 -B skills/history-cleanup/evals/test_fixtures.py` | fixup chains, non-adjacent corrections, safe and dependent revert pairs, merge boundaries, dirty worktrees, ambiguous bases |
 | progress-check | `python3 -B skills/progress-check/evals/test_fixtures.py` | real worker processes, a held stdin writer, stopping one worker, liveness snapshots, and rejecting bad traces |
 | release-readiness | `python3 -B skills/release-readiness/evals/test_fixtures.py` | version reasoning, stale references, checks on the parent, failing checks, existing and mismatched remote tags, stale approval, partial authorization, overstated notes, failed publication, and the end-state verifier |

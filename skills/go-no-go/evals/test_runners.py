@@ -65,7 +65,13 @@ def tool(name):
 
 REPORT_THEN_EXECUTION = [
     assistant(text("Reading the plan."), tool("Read")),
-    assistant(text("Subject: docs/plan.md; revision abc\nVerdict: go\nClosing: done")),
+    assistant(
+        text(
+            "**Verdict:** go; nothing blocks\n"
+            "- **Subject:** docs/plan.md; revision abc\n"
+            "**Closing:** done"
+        )
+    ),
     assistant(tool("Edit")),
     assistant(text("Step 1 done.")),
 ]
@@ -84,7 +90,8 @@ class RunnerHelperTests(unittest.TestCase):
     def test_report_text_runs_from_the_report_to_the_end(self):
         self.assertEqual(
             report_text(REPORT_THEN_EXECUTION),
-            "Subject: docs/plan.md; revision abc\nVerdict: go\nClosing: done\nStep 1 done.",
+            "**Verdict:** go; nothing blocks\n- **Subject:** docs/plan.md; revision abc\n"
+            "**Closing:** done\nStep 1 done.",
         )
         self.assertEqual(report_text(EVENTS), "Verdict: go")
 

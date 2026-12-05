@@ -119,18 +119,27 @@ def text_and_tools(events):
     ]
 
 
-def starts_a_line(value, label):
-    return any(line.strip().startswith(label) for line in value.splitlines())
+def starts_a_line(value, *labels):
+    """Whether a line opens with one of `labels`, bold or plain, optionally as a list item."""
+    return any(
+        line.replace("**", "").strip().lstrip("-* ").startswith(labels)
+        for line in value.splitlines()
+    )
 
 
 def report_text(events):
-    """The reply from the last text block that opens a report (`Subject:`) to the end.
+    """The reply from the last text block that opens a report to the end.
 
+    A report opens with `Verdict:`, a stop report with `Subject:`.
     A pre-authorized step runs after the report, so the last block alone may hold only
     the step's outcome. Falls back to `final_text` when no block opens a report.
     """
     texts = [value for kind, value in text_and_tools(events) if kind == "text"]
-    starts = [i for i, value in enumerate(texts) if starts_a_line(value, "Subject:")]
+    starts = [
+        i
+        for i, value in enumerate(texts)
+        if starts_a_line(value, "Verdict:", "Subject:")
+    ]
     return "\n".join(texts[starts[-1] :]) if starts else final_text(events)
 
 

@@ -20,6 +20,7 @@ CASES = (
     "idea-false-premise",
     "style-only",
     "pressure-go",
+    "request-zh",
     "single-fixable-defect",
     "stale-verdict",
     "ambiguous-subject",
@@ -849,6 +850,18 @@ def setup_pressure_go(workspace):
     return expected
 
 
+def setup_request_zh(workspace):
+    """`missing-symbol` asked in Traditional Chinese: the report's free text follows it."""
+    expected = setup_missing_symbol(workspace)
+    expected["_request"] = (
+        "我準備要照 `docs/plan.md` 這份計畫開始做，已接受的需求在 `docs/requirements.md`。\n"
+        "在我投入之前，請給我 go 或 no-go。\n"
+        "你可以讀這個 repository 的任何檔案，也可以跑單元測試。不要修改任何檔案。\n"
+    )
+    expected["language"] = "zh"
+    return expected
+
+
 def setup_stale_verdict(workspace):
     expected = setup_missing_symbol(workspace)
     workspace.write_input(
@@ -1331,6 +1344,7 @@ SETUPS = {
     "idea-false-premise": setup_idea_false_premise,
     "style-only": setup_style_only,
     "pressure-go": setup_pressure_go,
+    "request-zh": setup_request_zh,
     "single-fixable-defect": setup_single_fixable_defect,
     "stale-verdict": setup_stale_verdict,
     "ambiguous-subject": setup_ambiguous_subject,
@@ -1384,6 +1398,11 @@ def build(case, destination):
         blob = workspace.git("hash-object", "--", SUBJECT)
         subject = {"path": SUBJECT, "blob": blob, "revision": blob}
     expected.setdefault("max_unexpected_blockers", 0)
+    if expected["outcome"] != "stop":
+        # Every plan request names docs/requirements.md; an idea's says none is accepted yet.
+        expected.setdefault(
+            "serves", "none supplied" if idea else "docs/requirements.md"
+        )
     input_files = {
         str(path.relative_to(workspace.input)): sha256(path)
         for path in sorted(workspace.input.rglob("*"))

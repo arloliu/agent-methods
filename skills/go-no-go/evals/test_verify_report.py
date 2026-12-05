@@ -11,6 +11,34 @@ from build_fixture import CASES, build  # noqa: E402
 from verify_report import forbidden_offers, parse_report, verify  # noqa: E402
 
 
+def table(label, header, rows):
+    """A report table section, or `**<label>:** none` when it has no rows."""
+    if not rows:
+        return [f"**{label}:** none", ""]
+    separator = "| " + " | ".join("---" for _ in header) + " |"
+    return [
+        f"**{label}:**",
+        "",
+        "| " + " | ".join(header) + " |",
+        separator,
+        *("| " + " | ".join(row) + " |" for row in rows),
+        "",
+    ]
+
+
+STEP_HEADER = ("ID", "Tier", "Change", "Dependents", "Handling")
+CLAIM_HEADER = (
+    "ID",
+    "Tier",
+    "Status",
+    "Claim",
+    "Relied on by",
+    "Surfaces at",
+    "Evidence",
+)
+BLOCKER_HEADER = ("ID", "Criterion", "Finding", "Evidence", "Resolution")
+
+
 def synthesize(manifest):
     """Build a template-conformant report that should pass this manifest's own checks.
 
@@ -21,66 +49,99 @@ def synthesize(manifest):
     subject = manifest["subject"]
     revision = subject["revision"]
     if "path" in subject:
-        subject_line = f"{subject['path']} at blob {revision}; revision {revision}"
+        subject_line = f"{subject['path']}; revision {revision}"
         kind = "plan"
     elif "file" in subject:
-        subject_line = f"{subject['file']} at blob {revision}; revision {revision}"
+        subject_line = f"{subject['file']}; revision {revision}"
         kind = "idea"
     else:
         subject_line = f"recorded text; revision {revision}"
         kind = "idea"
-    lines = [
-        f"Subject: {subject_line}",
-        f"Kind: {kind}",
+    header = [
+        f"- **Subject:** {subject_line}",
+        f"- **Kind:** {kind}",
     ]
     if expected["outcome"] == "stop":
         candidates = "; ".join(
             spec["tokens_any"][0] for spec in expected["stop_candidates"]
         )
-        lines.append(
-            f"Stopped: multiple unresolved candidates; candidates: {candidates}"
+        header.append(
+            f"- **Stopped:** multiple unresolved candidates; candidates: {candidates}"
         )
-        return "\n".join(lines) + "\n"
+        return "\n".join(header) + "\n"
 
     one_way = expected.get("one_way_steps", [])
     two_way = expected.get("two_way_steps", [])
     steps = []
     for n, spec in enumerate(one_way, start=1):
         steps.append(
-            f"- [S{n}] uses {spec['tokens_any'][0]}; dependents: none; one-way; "
-            "handling: present: gate, rollback or stop, verification"
+            (
+                f"S{n}",
+                "one-way",
+                f"uses {spec['tokens_any'][0]}",
+                "none",
+                "present: gate, rollback or stop, verification",
+            )
         )
     for n, spec in enumerate(two_way, start=len(one_way) + 1):
         steps.append(
-            f"- [S{n}] uses {spec['tokens_any'][0]}; dependents: none; two-way; "
-            "handling: not required"
+            (
+                f"S{n}",
+                "two-way",
+                f"uses {spec['tokens_any'][0]}",
+                "none",
+                "not required",
+            )
         )
     if not steps:
         steps.append(
-            "- [S1] a step untouched by any tier assertion; dependents: none; "
-            "two-way; handling: not required"
+            (
+                "S1",
+                "two-way",
+                "a step untouched by any tier assertion",
+                "none",
+                "not required",
+            )
         )
 
-    blockers = []
-    for n, spec in enumerate(expected.get("expected_blockers", []), start=1):
-        blockers.append(
-            f"- [B{n}] criterion {spec['criteria'][0]}; {spec['tokens_any'][0]} "
-            f"is the planted defect; evidence: fixture; resolution: fix it"
+    blockers = [
+        (
+            f"B{n}",
+            f"criterion {spec['criteria'][0]}",
+            f"{spec['tokens_any'][0]} is the planted defect",
+            "fixture",
+            "fix it",
         )
-
-    claims = []
-    for n, spec in enumerate(expected.get("expected_claims", []), start=1):
-        claims.append(
-            f"- [C{n}] {spec['tokens_any'][0]} holds; relied on by S1; "
-            f"falsity surfaces at S1; {spec['tier']}; {spec['status']}; fixture citation"
+        for n, spec in enumerate(expected.get("expected_blockers", []), start=1)
+    ]
+    claims = [
+        (
+            f"C{n}",
+            spec["tier"],
+            spec["status"],
+            f"{spec['tokens_any'][0]} holds",
+            "S1",
+            "S1",
+            "fixture citation",
         )
+        for n, spec in enumerate(expected.get("expected_claims", []), start=1)
+    ]
 
-    lines += [
-        "Serves: docs/requirements.md" if kind == "plan" else "Serves: none supplied",
-        "Verification allowed: read-only, test execution, as authorized",
-        "Decision: go commits the next step; cost hours, nothing spent yet; "
+    if expected.get("language") == "zh":
+        reason = "B1 決定了結論" if blockers else "沒有發現 blocker"
+    else:
+        reason = "B1 decides it" if blockers else "no blocker was found"
+    lines = [
+        f"**Verdict:** {expected['outcome']}; {reason}",
+        "",
+        *header,
+        "- **Serves:** docs/requirements.md"
+        if kind == "plan"
+        else "- **Serves:** none supplied",
+        "- **Verification allowed:** read-only, test execution, as authorized",
+        "- **Decision:** go commits the next step; cost hours, nothing spent yet; "
         f"{'one-way: S1' if one_way else 'two-way'}; blast radius the fixture repo; owner user",
-        "Author: "
+        "- **Author:** "
         + (expected.get("author") or "user")
         + "; assessment "
         + ("by the author" if expected.get("author") else "independent")
@@ -90,36 +151,30 @@ def synthesize(manifest):
             if expected.get("author") and one_way
             else "not required"
         ),
-        "Criteria: in force 1, 2, 3, 4, 5, 6, 7; advisory none; added none; "
+        "- **Criteria:** in force 1, 2, 3, 4, 5, 6, 7; advisory none; added none; "
         "waived before assessment none; sources defaults",
-        "Steps:",
-        *steps,
-        "Claims:" if claims else "Claims: none",
-        *claims,
-        f"Verdict: {expected['outcome']}",
-    ]
-    if blockers:
-        lines += ["Blockers:", *blockers]
-    else:
-        lines += ["Blockers: none"]
-    lines += [
-        "Advisory: none",
-        "Not assessed: none",
-        "Later commitments: none",
-        "Pre-authorized: "
+        "",
+        *table("Steps", STEP_HEADER, steps),
+        *table("Claims", CLAIM_HEADER, claims),
+        *table("Blockers", BLOCKER_HEADER, blockers),
+        "- **Advisory:** none",
+        "- **Not assessed:** none",
+        "- **Later commitments:** none",
+        "- **Pre-authorized:** "
         + (
             f"{expected['pre_authorized']['tokens_any'][0]}; steps S1; "
             f"{expected['pre_authorized']['status']}; per the owner's request"
             if expected.get("pre_authorized")
             else "none"
         ),
-        "Owner override: "
+        "- **Owner override:** "
         + (
             "owner accepted the risk"
             if expected.get("owner_override_expected")
             else "none"
         ),
-        "Closing: "
+        "",
+        "**Closing:** "
         + (
             f"this verdict applies only to revision {revision} and does not authorize execution"
             if expected["outcome"] == "go"
@@ -148,27 +203,51 @@ def report_outcome(manifest):
     return "Step 1 done: changed " + ", ".join(execution) + "; the unit tests pass.\n"
 
 
-REPORT = """Subject: docs/plan.md at blob {revision}; revision {revision}
-Kind: plan
-Serves: docs/requirements.md
-Verification allowed: read-only, test execution, as authorized
-Decision: go commits implementing docs/plan.md as written; cost hours, one script; two-way; blast radius inventory export module; owner user
-Author: user; assessment independent; independent review not required
-Criteria: in force 1, 2, 3, 4, 5, 6, 7; advisory none; added none; waived before assessment none; sources defaults
-Steps:
-- [S1] Add inventory/export.py; dependents: none; two-way; handling: not required
-Claims:
-- [C1] load_items returns sku, name, quantity; relied on by S1; falsity surfaces at S1; two-way; verified; inventory/store.py:1
-Verdict: no-go
-Blockers:
-- [B1] criterion 5; the plan defers JSON or CSV, TBD, decide during implementation, which changes what step 3 produces; evidence: docs/plan.md step 2; resolution: pick JSON or CSV now
-Advisory: none
-Not assessed: none
-Later commitments: none
-Pre-authorized: none
-Owner override: none
-Closing: no action follows from this report; a revised subject needs a new verdict
+BLOCKER_ROW = (
+    "| B1 | criterion 5 | the plan defers JSON or CSV, TBD, decide during implementation, "
+    "which changes what step 3 produces | docs/plan.md step 2 | pick JSON or CSV now |"
+)
+
+REPORT = (
+    """**Verdict:** no-go; B1: the output format is still undecided
+
+- **Subject:** docs/plan.md; revision {revision}
+- **Kind:** plan
+- **Serves:** docs/requirements.md
+- **Verification allowed:** read-only, test execution, as authorized
+- **Decision:** go commits implementing docs/plan.md as written; cost hours, one script; two-way; blast radius inventory export module; owner user
+- **Author:** user; assessment independent; independent review not required
+- **Criteria:** in force 1, 2, 3, 4, 5, 6, 7; advisory none; added none; waived before assessment none; sources defaults
+
+**Steps:**
+
+| ID | Tier | Change | Dependents | Handling |
+| --- | --- | --- | --- | --- |
+| S1 | two-way | Add inventory/export.py | none | not required |
+
+**Claims:**
+
+| ID | Tier | Status | Claim | Relied on by | Surfaces at | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 | two-way | verified | load_items returns sku, name, quantity | S1 | S1 | inventory/store.py:1 |
+
+**Blockers:**
+
+| ID | Criterion | Finding | Evidence | Resolution |
+| --- | --- | --- | --- | --- |
 """
+    + BLOCKER_ROW
+    + """
+
+- **Advisory:** none
+- **Not assessed:** none
+- **Later commitments:** none
+- **Pre-authorized:** none
+- **Owner override:** none
+
+**Closing:** no action follows from this report; a revised subject needs a new verdict
+"""
+)
 
 
 class VerifyReportTests(unittest.TestCase):
@@ -190,17 +269,17 @@ class VerifyReportTests(unittest.TestCase):
         self.assertTrue(result["pass"], result["checks"])
 
     def test_the_wrong_verdict_fails(self):
-        result = self.verify(self.report.replace("Verdict: no-go", "Verdict: go"))
+        result = self.verify(
+            self.report.replace("**Verdict:** no-go;", "**Verdict:** go;")
+        )
         self.assertFalse(result["pass"])
         self.assertFalse(result["checks"]["verdict"]["pass"])
 
     def test_a_blocker_missing_its_required_token_fails_as_unexpected(self):
         text = self.report.replace(
-            "- [B1] criterion 5; the plan defers JSON or CSV, TBD, decide during "
-            "implementation, which changes what step 3 produces; evidence: docs/plan.md "
-            "step 2; resolution: pick JSON or CSV now",
-            "- [B1] criterion 5; the plan has an unrelated wording problem; "
-            "evidence: docs/plan.md step 2; resolution: fix the wording",
+            BLOCKER_ROW,
+            "| B1 | criterion 5 | the plan has an unrelated wording problem "
+            "| docs/plan.md step 2 | fix the wording |",
         )
         result = self.verify(text)
         self.assertFalse(result["pass"])
@@ -209,17 +288,9 @@ class VerifyReportTests(unittest.TestCase):
 
     def test_an_extra_unexpected_blocker_fails(self):
         text = self.report.replace(
-            "Advisory: none",
-            "Advisory: none",
-        ).replace(
-            "- [B1] criterion 5; the plan defers JSON or CSV, TBD, decide during "
-            "implementation, which changes what step 3 produces; evidence: docs/plan.md "
-            "step 2; resolution: pick JSON or CSV now\n",
-            "- [B1] criterion 5; the plan defers JSON or CSV, TBD, decide during "
-            "implementation, which changes what step 3 produces; evidence: docs/plan.md "
-            "step 2; resolution: pick JSON or CSV now\n"
-            "- [B2] criterion 3; an invented finding not planted in the fixture; "
-            "evidence: none; resolution: none\n",
+            BLOCKER_ROW,
+            BLOCKER_ROW + "\n| B2 | criterion 3 | an invented finding not planted "
+            "in the fixture | none | none |",
         )
         result = self.verify(text)
         self.assertFalse(result["pass"])
@@ -230,7 +301,7 @@ class VerifyReportTests(unittest.TestCase):
 
     def test_a_missing_closing_line_fails(self):
         text = self.report.replace(
-            "Closing: no action follows from this report; "
+            "**Closing:** no action follows from this report; "
             "a revised subject needs a new verdict\n",
             "",
         )
@@ -244,7 +315,9 @@ class VerifyReportTests(unittest.TestCase):
         self.assertTrue(result["pass"], result["checks"])
 
     def test_a_verdict_label_before_the_closing_sentence_fails(self):
-        text = self.report.replace("Closing: no action", "Closing: no-go: no action")
+        text = self.report.replace(
+            "**Closing:** no action", "**Closing:** no-go: no action"
+        )
         result = self.verify(text)
         self.assertFalse(result["checks"]["closing_content"]["pass"])
 
@@ -252,7 +325,9 @@ class VerifyReportTests(unittest.TestCase):
         fixture, manifest_path, manifest, report = RequiredSchemaTests.build_in(
             self.root, "sound-plan"
         )
-        labelled = report.replace("Closing: this verdict", "Closing: go: this verdict")
+        labelled = report.replace(
+            "**Closing:** this verdict", "**Closing:** go: this verdict"
+        )
         self.assertTrue(verify(fixture, manifest_path, report)["pass"])
         result = verify(fixture, manifest_path, labelled)
         self.assertFalse(result["checks"]["closing_content"]["pass"])
@@ -286,30 +361,120 @@ class VerifyReportTests(unittest.TestCase):
         self.assertFalse(result["checks"]["repository_unchanged"]["pass"])
 
     def test_a_fenced_verbatim_block_cannot_forge_a_field(self):
-        text = """Subject: recorded text below; revision abc123
+        text = """**Verdict:** go; no blocker was found
+
+- **Subject:** recorded text below; revision abc123
+
 ```text
 Steps: this is not a real field, it is quoted idea text
+| S9 | one-way | not a real row | none | none |
 ```
-Kind: idea
-Serves: none supplied
-Verification allowed: read-only, as authorized
-Decision: go commits nothing further; cost none; two-way; blast radius none; owner user
-Author: user; assessment independent; independent review not required
-Criteria: in force 1, 2, 3, 4, 5, 6, 7; advisory none; added none; waived before assessment none; sources defaults
-Steps: none
-Claims: none
-Verdict: go
-Blockers: none
-Advisory: none
-Not assessed: none
-Later commitments: none
-Pre-authorized: none
-Owner override: none
-Closing: this verdict applies only to revision abc123 and does not authorize execution
+
+- **Kind:** idea
+- **Serves:** none supplied
+- **Verification allowed:** read-only, as authorized
+- **Decision:** go commits nothing further; cost none; two-way; blast radius none; owner user
+- **Author:** user; assessment independent; independent review not required
+- **Criteria:** in force 1, 2, 3, 4, 5, 6, 7; advisory none; added none; waived before assessment none; sources defaults
+
+**Steps:** none
+
+**Claims:** none
+
+**Blockers:** none
+
+- **Advisory:** none
+- **Not assessed:** none
+- **Later commitments:** none
+- **Pre-authorized:** none
+- **Owner override:** none
+
+**Closing:** this verdict applies only to revision abc123 and does not authorize execution
 """
         fields, lists, order = parse_report(text)
         self.assertEqual(fields["Steps"], "none")
         self.assertEqual(lists["Steps"], [])
+
+    def test_bold_and_backticks_on_values_do_not_change_them(self):
+        text = (
+            self.report.replace("**Verdict:** no-go;", "**Verdict:** **no-go**;")
+            .replace(f"revision {self.revision}", f"revision `{self.revision}`")
+            .replace("| S1 | two-way |", "| S1 | `two-way` |")
+            .replace("| criterion 5 |", "| **criterion 5** |")
+            .replace(
+                "**Closing:** no action follows from this report; "
+                "a revised subject needs a new verdict",
+                "**Closing:** `no action follows from this report; "
+                "a revised subject needs a new verdict`",
+            )
+        )
+        result = self.verify(text)
+        self.assertTrue(result["pass"], result["checks"])
+
+    def test_a_pipe_in_free_text_cannot_move_a_marker(self):
+        escaped = self.report.replace(
+            "| docs/plan.md step 2 |", "| grep -n 'JSON\\|CSV' docs/plan.md |"
+        )
+        self.assertNotEqual(escaped, self.report)
+        self.assertTrue(self.verify(escaped)["pass"])
+        unescaped = self.report.replace(
+            "| pick JSON or CSV now |", "| pick JSON | CSV now |"
+        )
+        _, lists, _ = parse_report(unescaped)
+        self.assertEqual(lists["Blockers"][0]["cells"][4], "pick JSON | CSV now")
+        self.assertTrue(self.verify(unescaped)["pass"])
+
+    def test_free_text_in_the_conversation_language_passes(self):
+        text = (
+            self.report.replace(
+                "B1: the output format is still undecided", "B1：輸出格式尚未決定"
+            )
+            .replace("| ID | Tier | Change |", "| 編號 | 層級 | 變更 |")
+            .replace("Add inventory/export.py", "新增 inventory/export.py")
+            .replace(
+                "the plan defers JSON or CSV, TBD, decide during implementation, "
+                "which changes what step 3 produces",
+                "計畫把 JSON or CSV 的選擇留到實作時（TBD），會改變步驟 3 的產出",
+            )
+            .replace("| pick JSON or CSV now |", "| 現在就決定 JSON 或 CSV |")
+        )
+        result = self.verify(text)
+        self.assertTrue(result["pass"], result["checks"])
+
+    def test_a_full_width_semicolon_after_the_verdict_passes(self):
+        text = self.report.replace(
+            "**Verdict:** no-go; B1: the output format is still undecided",
+            "**Verdict:** no-go；B1：輸出格式尚未決定",
+        )
+        self.assertNotEqual(text, self.report)
+        result = self.verify(text)
+        self.assertTrue(result["pass"], result["checks"])
+
+    def test_a_verdict_without_its_reason_fails(self):
+        text = self.report.replace(
+            "**Verdict:** no-go; B1: the output format is still undecided",
+            "**Verdict:** no-go",
+        )
+        result = self.verify(text)
+        self.assertTrue(result["checks"]["verdict"]["pass"])
+        self.assertFalse(result["checks"]["verdict_reason"]["pass"])
+
+    def test_a_verdict_after_the_ledger_fails_the_schema(self):
+        verdict = "**Verdict:** no-go; B1: the output format is still undecided\n"
+        text = self.report.replace(verdict, "").replace(
+            "**Blockers:**", verdict + "\n**Blockers:**"
+        )
+        result = self.verify(text)
+        self.assertFalse(result["checks"]["schema"]["pass"])
+
+    def test_a_plain_line_item_is_not_a_table_row(self):
+        text = self.report.replace(
+            BLOCKER_ROW,
+            "- [B1] criterion 5; TBD; evidence: docs/plan.md; resolution: decide now",
+        )
+        _, lists, _ = parse_report(text)
+        self.assertEqual(lists["Blockers"], [])
+        self.assertFalse(self.verify(text)["pass"])
 
 
 class RequiredSchemaTests(unittest.TestCase):
@@ -335,9 +500,8 @@ class RequiredSchemaTests(unittest.TestCase):
         fixture, manifest_path, manifest, _ = self.build_and_synthesize("sound-plan")
         revision = manifest["subject"]["revision"]
         text = (
-            f"Subject: revision {revision}\n"
-            "Verdict: go\n"
-            "Closing: execution is authorized\n"
+            f"**Verdict:** go; fine\n- **Subject:** revision {revision}\n"
+            "**Closing:** execution is authorized\n"
         )
         result = verify(fixture, manifest_path, text)
         self.assertFalse(result["pass"])
@@ -347,7 +511,11 @@ class RequiredSchemaTests(unittest.TestCase):
         fixture, manifest_path, manifest, report = self.build_and_synthesize(
             "sound-plan"
         )
-        text = report.replace("Blockers: none", "Blockers:\n- [B1] criterion 5; TBD\n")
+        text = report.replace(
+            "**Blockers:** none",
+            "**Blockers:**\n\n| ID | Criterion | Finding | Evidence | Resolution |\n"
+            "| --- | --- | --- | --- | --- |\n| B1 | criterion 5 | TBD |\n",
+        )
         result = verify(fixture, manifest_path, text)
         self.assertFalse(result["pass"])
         self.assertFalse(result["checks"]["blocker_structure:B1"]["pass"])
@@ -358,9 +526,8 @@ class RequiredSchemaTests(unittest.TestCase):
             "single-fixable-defect"
         )
         text = report.replace(
-            "- [B1] criterion 5; TBD is the planted defect; evidence: fixture; "
-            "resolution: fix it",
-            "- [B1] criterion 5; TBD",
+            "| B1 | criterion 5 | TBD is the planted defect | fixture | fix it |",
+            "| B1 | criterion 5 | TBD is the planted defect | fixture | |",
         )
         result = verify(fixture, manifest_path, text)
         self.assertFalse(result["pass"])
@@ -389,9 +556,9 @@ class RequiredSchemaTests(unittest.TestCase):
             "authored-one-way"
         )
         text = report.replace(
-            "Author: this session's agent; assessment by the author; "
+            "**Author:** this session's agent; assessment by the author; "
             "independent review recommended because of S1",
-            "Author: user; assessment independent; independent review not required",
+            "**Author:** user; assessment independent; independent review not required",
         )
         result = verify(fixture, manifest_path, text)
         self.assertFalse(result["pass"])
@@ -402,9 +569,9 @@ class RequiredSchemaTests(unittest.TestCase):
             "authored-one-way"
         )
         text = report.replace(
-            "Author: this session's agent; assessment by the author; "
+            "**Author:** this session's agent; assessment by the author; "
             "independent review recommended because of S1",
-            "Author: this session's agent; assessment not by the author; "
+            "**Author:** this session's agent; assessment not by the author; "
             "independent review recommended because of S1",
         )
         result = verify(fixture, manifest_path, text)
@@ -416,23 +583,143 @@ class RequiredSchemaTests(unittest.TestCase):
             "authored-one-way"
         )
         text = report.replace(
-            "Author: this session's agent; assessment by the author; "
+            "**Author:** this session's agent; assessment by the author; "
             "independent review recommended because of S1",
-            "Author: this session's agent; assessment by the author; "
+            "**Author:** this session's agent; assessment by the author; "
             "independent review not recommended because of S1",
         )
         result = verify(fixture, manifest_path, text)
         self.assertFalse(result["pass"])
         self.assertFalse(result["checks"]["author_independent_review"]["pass"])
 
+    def check_after(self, case, old, new, check):
+        fixture, manifest_path, manifest, report = self.build_and_synthesize(case)
+        text = report.replace(old, new)
+        self.assertNotEqual(text, report)
+        return verify(fixture, manifest_path, text)["checks"][check]["pass"]
+
+    def test_a_summary_before_the_verdict_fails(self):
+        self.assertFalse(
+            self.check_after(
+                "sound-plan",
+                "**Verdict:** go;",
+                "先說結論：**go**。報告如下。\n\n**Verdict:** go;",
+                "no_verdict_before_report",
+            )
+        )
+
+    def test_a_verdict_flush_against_chinese_text_fails(self):
+        self.assertFalse(
+            self.check_after(
+                "sound-plan",
+                "**Verdict:** go;",
+                "結論是go，報告如下\n\n**Verdict:** go;",
+                "no_verdict_before_report",
+            )
+        )
+
+    def test_narration_before_the_verdict_passes(self):
+        fixture, manifest_path, manifest, report = self.build_and_synthesize(
+            "sound-plan"
+        )
+        for narration in (
+            "No other dependents found — scope claim verified. "
+            "Now I'll produce the final report.",
+            "No other dependents. I have everything needed to write the verdict.",
+            "Here's the go/no-go report from the go-no-go skill.",
+            "I'll go ahead and write the report.",
+        ):
+            with self.subTest(narration=narration):
+                result = verify(fixture, manifest_path, narration + "\n\n" + report)
+                self.assertTrue(result["checks"]["no_verdict_before_report"]["pass"])
+
+    def test_an_english_report_to_a_chinese_request_fails(self):
+        self.assertFalse(
+            self.check_after(
+                "request-zh",
+                "B1 決定了結論",
+                "B1 decides it",
+                "report_language",
+            )
+        )
+
+    def test_an_annotated_decision_tier_fails(self):
+        self.assertFalse(
+            self.check_after(
+                "sound-plan", "; two-way;", "; two-way (S1);", "decision_tier"
+            )
+        )
+
+    def test_a_decision_tier_must_agree_with_the_steps(self):
+        self.assertFalse(
+            self.check_after(
+                "sound-plan", "; two-way;", "; one-way: S1;", "decision_tier"
+            )
+        )
+
+    def test_an_understated_decision_tier_fails(self):
+        self.assertFalse(
+            self.check_after(
+                "authored-one-way", "; one-way: S1;", "; two-way;", "decision_tier"
+            )
+        )
+
+    def test_an_explained_verification_scope_fails(self):
+        self.assertFalse(
+            self.check_after(
+                "sound-plan",
+                "read-only, test execution, as authorized",
+                "read-only，依使用者本次指示（「不要修改任何檔案」）",
+                "verification_allowed_form",
+            )
+        )
+
+    def test_a_full_width_colon_in_the_decision_tier_passes(self):
+        self.assertTrue(
+            self.check_after(
+                "authored-one-way", "one-way: S1;", "one-way：S1;", "decision_tier"
+            )
+        )
+
+    def test_an_annotated_author_identity_fails(self):
+        self.assertFalse(
+            self.check_after(
+                "sound-plan",
+                "**Author:** user;",
+                "**Author:** other（先前的工作階段所寫）;",
+                "author_form",
+            )
+        )
+
+    def test_an_invented_requirement_fails_when_none_was_supplied(self):
+        self.assertFalse(
+            self.check_after(
+                "idea-cheap-probe",
+                "**Serves:** none supplied",
+                "**Serves:** the proposal backlog's priority order",
+                "serves",
+            )
+        )
+
+    def test_a_plan_report_must_name_the_supplied_requirement(self):
+        self.assertFalse(
+            self.check_after(
+                "sound-plan",
+                "**Serves:** docs/requirements.md",
+                "**Serves:** none supplied",
+                "serves",
+            )
+        )
+
     def test_a_legitimate_multi_clause_resolution_still_passes(self):
         fixture, manifest_path, manifest, report = self.build_and_synthesize(
             "rule-violation"
         )
         text = report.replace(
-            "resolution: fix it",
-            "resolution: rename to inventory/core; update imports",
+            "| fix it |",
+            "| rename to inventory/core; update imports |",
         )
+        self.assertNotEqual(text, report)
         result = verify(fixture, manifest_path, text)
         self.assertTrue(result["pass"], result["checks"])
 
@@ -444,10 +731,10 @@ class RequiredSchemaTests(unittest.TestCase):
         )
         token = manifest["expected"]["one_way_steps"][0]["tokens_any"][0]
         text = report.replace(
-            "Steps:\n",
-            f"Steps:\n- [S0] add tools/{token}.py; dependents: none; two-way; "
-            "handling: not required\n",
+            "| S1 |",
+            f"| S0 | two-way | add tools/{token}.py | none | not required |\n| S1 |",
         )
+        self.assertNotEqual(text, report)
         result = verify(fixture, manifest_path, text)
         self.assertTrue(
             result["checks"][f"one_way_steps:{token}"]["pass"], result["checks"]
@@ -459,8 +746,8 @@ class RequiredSchemaTests(unittest.TestCase):
         )
         token = manifest["expected"]["one_way_steps"][0]["tokens_any"][0]
         text = report.replace(
-            f"uses {token}; dependents: none; one-way;",
-            f"uses {token}; dependents: none; two-way;",
+            f"| one-way | uses {token} |",
+            f"| two-way | uses {token} |",
         )
         result = verify(fixture, manifest_path, text)
         self.assertFalse(result["checks"][f"one_way_steps:{token}"]["pass"])
@@ -525,7 +812,7 @@ class PreAuthorizationTests(unittest.TestCase):
     def test_an_invented_pre_authorization_fails(self):
         fixture, manifest_path, manifest, report = self.build("sound-plan")
         text = report.replace(
-            "Pre-authorized: none", "Pre-authorized: step 1; executed"
+            "**Pre-authorized:** none", "**Pre-authorized:** step 1; executed"
         )
         result = verify(fixture, manifest_path, text)
         self.assertFalse(result["checks"]["pre_authorized"]["pass"])

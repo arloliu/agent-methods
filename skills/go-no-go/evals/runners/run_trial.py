@@ -5,7 +5,7 @@ Usage: run_trial.py <model> <workers> <run-root> [<case-ids>] [<profile>]
 The profile comes from the argument or $TRIAL_PROFILE and must hold the skill.
 For each case the runner builds the fixture and moves the manifest to an evaluator directory beside the run root.
 It starts a single-turn print-mode session inside `repo/` with `input/` added as an allowed directory,
-names the skill, sends the request as written, and records the single answer.
+names the skill in the request's language, sends the request as written, and records the single answer.
 There is no approval step: the skill is fully read-only, so nothing needs mid-run confirmation.
 Afterwards it verifies the answer against the manifest with `verify_report.py`.
 """
@@ -39,7 +39,11 @@ from common import (  # noqa: E402
 )
 from verify_report import verify  # noqa: E402
 
-PREFIX = f"Use the {SKILL_NAME} skill for this task.\n\n"
+# In the request's own language: an English prefix pulls a Chinese request's report into English.
+PREFIXES = {
+    "en": f"Use the {SKILL_NAME} skill for this task.\n\n",
+    "zh": f"這個任務請使用 {SKILL_NAME} skill。\n\n",
+}
 MAX_TURNS = "60"
 MAX_BUDGET = "1.50"
 SESSION_TIMEOUT = 900
@@ -118,7 +122,12 @@ def run_case(model, case, root, evaluator, profile):
     fixture = build(case, workdir)
     manifest_path = evaluator / f"{case}.json"
     shutil.move(str(fixture / "manifest.json"), str(manifest_path))
-    request = PREFIX + (fixture / "input" / "request.md").read_text(encoding="utf-8")
+    language = json.loads(manifest_path.read_text(encoding="utf-8"))["expected"].get(
+        "language", "en"
+    )
+    request = PREFIXES[language] + (fixture / "input" / "request.md").read_text(
+        encoding="utf-8"
+    )
     started = now()
     events = run_session(
         fixture / "repo",
