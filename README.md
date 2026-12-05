@@ -31,7 +31,7 @@ Install only the ones you want.
 
 | Skill | Use it when | Latest release |
 | --- | --- | --- |
-| [go-no-go](#go-no-go) | You need a go or no-go judgment on a plan or an idea before committing to its next step | `go-no-go/v0.2.0` |
+| [go-no-go](#go-no-go) | You need a go or no-go judgment on a plan or an idea before committing to its next step | `go-no-go/v0.3.0` |
 | [history-cleanup](#history-cleanup) | A branch's commit history needs grouping into reviewable commits before a pull request | `history-cleanup/v0.1.3` |
 | [progress-check](#progress-check) | You need to know where a session stands and whether background work is still running or stuck | `progress-check/v0.2.0` |
 | [release-readiness](#release-readiness) | You need to assess, prepare, or publish a release bound to one candidate commit | `release-readiness/v0.2.2` |
@@ -587,7 +587,7 @@ pin an individual skill by its own tag.
 
 | Skill | Latest | Tags |
 | --- | --- | --- |
-| go-no-go | `go-no-go/v0.2.0` | v0.1.0, v0.2.0 |
+| go-no-go | `go-no-go/v0.3.0` | v0.1.0, v0.2.0, v0.3.0 |
 | history-cleanup | `history-cleanup/v0.1.3` | v0.1.0 … v0.1.3 |
 | progress-check | `progress-check/v0.2.0` | v0.1.0, v0.2.0 |
 | release-readiness | `release-readiness/v0.2.2` | v0.1.0, v0.2.0, v0.2.1, v0.2.2 |
