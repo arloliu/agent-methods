@@ -29,6 +29,12 @@ UUID_RE = re.compile(
 SCRATCH_RE = re.compile(r"claude-\d+")
 
 
+def git_user_name():
+    return subprocess.run(
+        ["git", "config", "user.name"], cwd=REPO, capture_output=True, text=True
+    ).stdout.strip()
+
+
 def scrubber(root):
     """A function rewriting machine-specific text, with per-run identifier mapping."""
     root = Path(root).resolve()
@@ -43,6 +49,8 @@ def scrubber(root):
         (os.environ.get("TMPDIR", "/tmp"), "<tmp>"),
         (socket.gethostname(), "<host>"),
         (os.environ.get("USER", ""), "<user>"),
+        # Reports name the decision owner from Git's user name.
+        (git_user_name(), "<git-user>"),
     ]
     literals = [(text, name) for text, name in literals if text and len(text) > 3]
     literals.sort(key=lambda pair: len(pair[0]), reverse=True)

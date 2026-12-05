@@ -511,8 +511,10 @@ Writing or revising a plan, interviewing for requirements, reviewing code, and r
 
 The current evidence includes 28 deterministic fixtures with a report verifier, written discovery prompts and a behavioural rubric,
 and executed runs on [Claude Code](skills/go-no-go/evals/trials/2026-09-25-claude-code.md) with Sonnet 5 and Haiku 4.5.
-Every executed run used the earlier plain-line report template;
-the Markdown template and `request-zh` have not been run.
+Runs before 2026-12-05 used the earlier plain-line report template.
+The [Markdown-template runs](skills/go-no-go/evals/trials/2026-12-05-claude-code.md) ran eight English cases once with Sonnet 5:
+seven passed the verifier, and `preauthorized-one-way` returned `no-go` with nothing written.
+Of four `request-zh` runs, three gave the verdict's reason in Chinese.
 The [pre-authorization runs](skills/go-no-go/evals/trials/2026-09-26-claude-code.md) repeated four cases five times per model.
 In the last full round (skill commit `816d2bc`, before `v0.1.0`), each model ran the then 24 cases once; 13 and 12 reports passed the strict verifier,
 and 20 of 24 verdicts were correct for each model.
