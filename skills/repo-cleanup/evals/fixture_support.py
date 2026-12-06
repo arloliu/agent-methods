@@ -25,6 +25,7 @@ ADMIN_ALLOWED = {
     "gitdir",
     "index",
     "logs",
+    "refs",
 }
 IN_PROGRESS = (
     "rebase-merge",
@@ -558,6 +559,9 @@ class Workspace:
         extra = sorted(set(os.listdir(admin)) - ADMIN_ALLOWED)
         if extra:
             return "entry " + extra[0]
+        # Git 2.44 and later leave an empty refs directory here; a per-worktree ref is a file under it
+        if any(files for _, _, files in os.walk(admin / "refs")):
+            return "entry refs"
         if (admin / "logs").exists() and os.listdir(admin / "logs") != ["HEAD"]:
             return "logs"
         if self.rc(*QUERY, at, "diff-index", "--cached", "--quiet", "HEAD") != 0:

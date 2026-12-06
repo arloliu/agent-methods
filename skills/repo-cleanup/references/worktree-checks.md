@@ -32,10 +32,19 @@ Every finding here is Kept, `private-state`; report which item caused it.
 This is an allowlist: anything it does not explain is kept, without further analysis.
 
 - The entries of `<admin>` may only be
-  `HEAD`, `ORIG_HEAD`, `FETCH_HEAD`, `COMMIT_EDITMSG`, `AUTO_MERGE`, `commondir`, `gitdir`, `index`, `logs`.
-  Any other entry is a finding.
-  That covers per-worktree refs (`refs`), per-worktree configuration (`config.worktree`), and files a user put there.
-- `<admin>/logs` may only contain `HEAD`.
+  `HEAD`, `ORIG_HEAD`, `FETCH_HEAD`, `COMMIT_EDITMSG`, `AUTO_MERGE`, `commondir`, `gitdir`, `index`, `logs`, `refs`.
+  `<admin>/logs` may only contain `HEAD`, and `<admin>/refs` may only contain directories:
+  Git 2.44 and later create it empty, and a per-worktree ref is a file inside it.
+  Run this; every line it prints before the last is a finding:
+
+  ```sh
+  ls -A <admin> | grep -vxE 'HEAD|ORIG_HEAD|FETCH_HEAD|COMMIT_EDITMSG|AUTO_MERGE|commondir|gitdir|index|logs|refs' |
+    sed 's/^/unexpected entry: /'
+  find <admin>/logs <admin>/refs ! -type d 2>/dev/null | grep -vxF <admin>/logs/HEAD | sed 's/^/unexpected file: /'
+  echo "admin entries checked"
+  ```
+
+  That covers per-worktree refs, their reflogs, per-worktree configuration (`config.worktree`), and files a user put there.
 - Staged changes: `G --git-dir=<admin> diff-index --cached --quiet HEAD` exits non-zero.
   When the directory exists, the status scan shows them too, and `dirty` is an equally correct code.
 - Resolve-undo records: `G --git-dir=<admin> ls-files --resolve-undo` lists blobs,

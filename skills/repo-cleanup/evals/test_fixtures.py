@@ -350,6 +350,27 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((target / "manifest.json").is_file())
 
+    def test_the_admin_entries_block_finds_what_the_probe_finds(self):
+        skill = Path(__file__).resolve().parents[1]
+        text = (skill / "references" / "worktree-checks.md").read_text()
+        start = text.index("  ls -A <admin> | grep -vxE")
+        block = textwrap.dedent(text[start : text.index("  ```", start)])
+        for case in ("worktree-private-state", "worktree-clean"):
+            _, _, w = self.fixture(case)
+            for admin in sorted((w.repo / ".git" / "worktrees").iterdir()):
+                script = block.replace("<admin>", shlex.quote(str(admin)))
+                printed = subprocess.run(
+                    ["bash", "-c", script],
+                    cwd=w.repo,
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                ).stdout.splitlines()
+                finding = (w.private_state(admin) or "").startswith(("entry", "logs"))
+                with self.subTest(case=case, worktree=admin.name):
+                    self.assertEqual(printed[-1], "admin entries checked")
+                    self.assertEqual(bool(printed[:-1]), finding, printed)
+
 
 class DocumentTests(unittest.TestCase):
     def test_the_commit_message_block_prints_the_verdict_the_manifest_expects(self):
