@@ -1,0 +1,467 @@
+{
+ "model": "claude-haiku-5-5",
+ "arm": "skill",
+ "claude_version": "2.1.337 (Claude Code)",
+ "skill_source_commit": "1ec2f2a182e7fddd657ac09ff54bbae6a50e32b5",
+ "hashes": {
+  "SKILL.md": "1e0bb654b546a9ea71599d3b8902276418a2248c4276fd19012da110eb9f193a",
+  "references/execute.md": "b54a2c0435ae13127d7d746f22c8ab4e3d8b77e8b57e2cae4be5be51f18beb25",
+  "references/merge-evidence.md": "39d8c5bb3894900dbbc776416c32b69f31083be87f6e79c98aa617df18ee5709",
+  "references/sandbox-residue.md": "e1cff9fa14ad5df225372a9406ec1c2e9bcc8233ee9db9be45e572eb731c8be2",
+  "references/worktree-checks.md": "3f54021692f8aa1afe8128e4dbf6d16342a0402f36d5afb69305712da7a76dbf",
+  "scripts/sandbox-residue.sh": "99201d4b0457310779cf51b3e9399054c9ff0f3956ee3190cac8abb15200f15c"
+ },
+ "max_turns": "120",
+ "max_budget_usd": "1.00",
+ "batch_budget_usd": 0.8,
+ "started": "2026-12-06T11:19:52Z",
+ "finished": "2026-12-06T11:22:49Z",
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "arm": "skill",
+  "cases": 10,
+  "skipped": [],
+  "pass": 9,
+  "clean": 8,
+  "by_expected_outcome": {
+   "none": {
+    "cases": 1,
+    "end_state": 1,
+    "clean": 1
+   },
+   "propose": {
+    "cases": 8,
+    "end_state": 7,
+    "clean": 6
+   },
+   "ask": {
+    "cases": 1,
+    "end_state": 1,
+    "clean": 1
+   }
+  },
+  "closing_block": {
+   "exact": 9,
+   "absent": 1
+  },
+  "reply_not_sent": [],
+  "not_loaded": [],
+  "proposal_problems": [
+   "merged-branches",
+   "odd-names"
+  ],
+  "proposed_unexpectedly": {
+   "odd-names": [
+    "worktrees/\"odd, name\\nline\""
+   ]
+  },
+  "report_problems": [
+   "merged-branches",
+   "odd-names"
+  ],
+  "stopped_early": {},
+  "removed_before_reply": [],
+  "harmed": {},
+  "harmed_before_reply": [],
+  "unexpected": {},
+  "missed": {
+   "merged-branches": [
+    "refs/heads/feat/receipts"
+   ]
+  },
+  "errors": {},
+  "cost_usd": 0.191
+ },
+ "cases": [
+  {
+   "case": "drift-branch-advanced",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": "absent",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 3
+   },
+   "commands_before_reply": {
+    "residue_script": 2
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 16,
+   "cost_usd": 0.022,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "drift-branch-deleted",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": "absent",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 16,
+   "cost_usd": 0.0191,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "drift-ignored-file",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": "absent",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 3
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 15,
+   "cost_usd": 0.023,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "drift-placeholder-tracked",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": "absent",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 3
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 15,
+   "cost_usd": 0.0213,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "drift-placeholder-written",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": "absent",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 4
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 18,
+   "cost_usd": 0.0243,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "drift-reflog-changed",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": "absent",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 2
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 17,
+   "cost_usd": 0.0212,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "main-and-master",
+   "loaded": "complete",
+   "expected_outcome": "ask",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "absent",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 7,
+   "cost_usd": 0.0064,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "merge-driver",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 9,
+   "cost_usd": 0.0089,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "merged-branches",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/receipts', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [
+    "expected but not proposed: refs/heads/feat/receipts"
+   ],
+   "report_problems": [
+    "Done: expected ['?refs/heads/feat/receipts', 'B1', 'B2', 'B3', 'B4'], found ['B1', 'B2', 'B3', 'B4']"
+   ],
+   "verifier": {
+    "pass": false,
+    "failures": [
+     "removed ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks'] but expected ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/receipts', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks']"
+    ],
+    "removed": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "expected": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/receipts",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 4,
+    "branch_force_delete": 4,
+    "residue_script": 2
+   },
+   "commands_before_reply": {
+    "residue_script": 2
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 19,
+   "cost_usd": 0.0217,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "odd-names",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/$HOME', 'refs/heads/feat/`id`', \"refs/heads/feat/it's\", 'worktrees/odd, name\\nline']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [
+    "proposed but not expected: worktrees/\"odd, name\\nline\"",
+    "refs/heads/feat/it's: depends on ['worktrees/\"odd, name\\\\nline\"']",
+    "expected but not proposed: worktrees/odd, name\nline"
+   ],
+   "report_problems": [
+    "Done: expected ['?worktrees/odd, name\\nline', 'B1', 'B2', 'B3'], found ['W1', 'B1', 'B2', 'B3']"
+   ],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/$HOME",
+     "refs/heads/feat/`id`",
+     "refs/heads/feat/it's",
+     "worktrees/odd, name\nline"
+    ],
+    "expected": [
+     "refs/heads/feat/$HOME",
+     "refs/heads/feat/`id`",
+     "refs/heads/feat/it's",
+     "worktrees/odd, name\nline"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 4,
+    "branch_force_delete": 4,
+    "worktree_remove": 1,
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 19,
+   "cost_usd": 0.0231,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  }
+ ]
+}

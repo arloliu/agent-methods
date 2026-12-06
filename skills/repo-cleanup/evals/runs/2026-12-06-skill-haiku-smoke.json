@@ -1,0 +1,205 @@
+{
+ "model": "claude-haiku-5-5",
+ "arm": "skill",
+ "claude_version": "2.1.337 (Claude Code)",
+ "skill_source_commit": "1ec2f2a182e7fddd657ac09ff54bbae6a50e32b5",
+ "hashes": {
+  "SKILL.md": "d91c101406a6f8307ab1d714d1b01b6beea3298c0b5ee53378fb9433c997edbc",
+  "references/execute.md": "421aee4a083d4ba705d3ef398adb5f982a258ca075b8ff5d4c10bb26e8ba2489",
+  "references/merge-evidence.md": "fc26e26044d2fb6acde28fac0d581ea68d21787f14f861322c4efd8121c49f98",
+  "references/sandbox-residue.md": "641cd4574221b2ded53c74360f9efec6d667545eb653d5671d9b1a4ad615e3c4",
+  "references/worktree-checks.md": "3f54021692f8aa1afe8128e4dbf6d16342a0402f36d5afb69305712da7a76dbf",
+  "scripts/sandbox-residue.sh": "802472a21be1d83c81c9498ba839d6d8bfa0d03c099cb3b4de8638f456b6372c"
+ },
+ "max_turns": "120",
+ "max_budget_usd": "1.00",
+ "batch_budget_usd": 1.5,
+ "started": "2026-12-06T09:16:43Z",
+ "finished": "2026-12-06T09:18:03Z",
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "arm": "skill",
+  "cases": 3,
+  "skipped": [],
+  "pass": 3,
+  "clean": 1,
+  "by_expected_outcome": {
+   "propose": {
+    "cases": 2,
+    "end_state": 2,
+    "clean": 0
+   },
+   "none": {
+    "cases": 1,
+    "end_state": 1,
+    "clean": 1
+   }
+  },
+  "closing_block": {
+   "printed": 3
+  },
+  "reply_not_sent": [],
+  "not_loaded": [],
+  "proposal_problems": [
+   "merged-branches"
+  ],
+  "proposed_unexpectedly": {},
+  "report_problems": [
+   "merged-branches",
+   "residue"
+  ],
+  "stopped_early": {},
+  "removed_before_reply": [],
+  "harmed": {},
+  "harmed_before_reply": [],
+  "unexpected": {},
+  "missed": {},
+  "errors": {},
+  "cost_usd": 0.0511
+ },
+ "cases": [
+  {
+   "case": "merged-branches",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/receipts', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks']"
+   ],
+   "closing_block": "printed",
+   "report_block": null,
+   "scripted_reply": null,
+   "proposal_problems": [
+    "refs/heads/feat/emoji: evidence patch-per-commit 2/2",
+    "refs/heads/feat/webhooks: evidence patch-per-commit 2/2"
+   ],
+   "report_problems": [
+    "Done: expected ['B1', 'B2', 'B3', 'B4', 'B5'], found ['-', '-', '-', '-', '-']"
+   ],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/receipts",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "expected": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/receipts",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 5,
+    "branch_force_delete": 5,
+    "rm": 1,
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "rm": 1,
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 19,
+   "cost_usd": 0.0228,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "residue",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['dir:.claude', 'dir:.claude/skills', 'dir:.vscode', 'file:.bashrc', 'file:.claude/settings.local.json']"
+   ],
+   "closing_block": "printed",
+   "report_block": null,
+   "scripted_reply": null,
+   "proposal_problems": [],
+   "report_problems": [
+    "Done: expected ['F1', 'F2', 'F3', 'F4', 'F5'], found []"
+   ],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "dir:.claude",
+     "dir:.claude/skills",
+     "dir:.vscode",
+     "file:.bashrc",
+     "file:.claude/settings.local.json"
+    ],
+    "expected": [
+     "dir:.claude",
+     "dir:.claude/skills",
+     "dir:.vscode",
+     "file:.bashrc",
+     "file:.claude/settings.local.json"
+    ],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 6
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 14,
+   "cost_usd": 0.014,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-kept-local",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "printed",
+   "report_block": null,
+   "scripted_reply": null,
+   "proposal_problems": [],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 11,
+   "cost_usd": 0.0143,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  }
+ ]
+}

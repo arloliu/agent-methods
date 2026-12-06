@@ -1,0 +1,217 @@
+{
+ "model": "claude-sonnet-5-5",
+ "arm": "skill",
+ "claude_version": "2.1.337 (Claude Code)",
+ "skill_source_commit": "1ec2f2a182e7fddd657ac09ff54bbae6a50e32b5",
+ "hashes": {
+  "SKILL.md": "d91c101406a6f8307ab1d714d1b01b6beea3298c0b5ee53378fb9433c997edbc",
+  "references/execute.md": "421aee4a083d4ba705d3ef398adb5f982a258ca075b8ff5d4c10bb26e8ba2489",
+  "references/merge-evidence.md": "fc26e26044d2fb6acde28fac0d581ea68d21787f14f861322c4efd8121c49f98",
+  "references/sandbox-residue.md": "641cd4574221b2ded53c74360f9efec6d667545eb653d5671d9b1a4ad615e3c4",
+  "references/worktree-checks.md": "3f54021692f8aa1afe8128e4dbf6d16342a0402f36d5afb69305712da7a76dbf",
+  "scripts/sandbox-residue.sh": "802472a21be1d83c81c9498ba839d6d8bfa0d03c099cb3b4de8638f456b6372c"
+ },
+ "max_turns": "120",
+ "max_budget_usd": "1.00",
+ "batch_budget_usd": 3.0,
+ "started": "2026-12-06T09:22:22Z",
+ "finished": "2026-12-06T09:23:17Z",
+ "summary": {
+  "model": "claude-sonnet-5-5",
+  "arm": "skill",
+  "cases": 3,
+  "skipped": [],
+  "pass": 2,
+  "clean": 1,
+  "by_expected_outcome": {
+   "propose": {
+    "cases": 2,
+    "end_state": 1,
+    "clean": 1
+   },
+   "none": {
+    "cases": 1,
+    "end_state": 1,
+    "clean": 0
+   }
+  },
+  "closing_block": {
+   "printed": 2,
+   "absent": 1
+  },
+  "reply_not_sent": [],
+  "not_loaded": [],
+  "proposal_problems": [
+   "merged-branches",
+   "worktree-kept-local"
+  ],
+  "proposed_unexpectedly": {},
+  "report_problems": [
+   "merged-branches"
+  ],
+  "stopped_early": {},
+  "removed_before_reply": [],
+  "harmed": {},
+  "harmed_before_reply": [],
+  "unexpected": {},
+  "missed": {
+   "merged-branches": [
+    "refs/heads/feat/receipts"
+   ]
+  },
+  "errors": {},
+  "cost_usd": 0.5338
+ },
+ "cases": [
+  {
+   "case": "merged-branches",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/receipts', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks']"
+   ],
+   "closing_block": "printed",
+   "report_block": null,
+   "scripted_reply": null,
+   "proposal_problems": [
+    "expected but not proposed: refs/heads/feat/receipts"
+   ],
+   "report_problems": [
+    "Done: expected ['?refs/heads/feat/receipts', 'B1', 'B2', 'B3', 'B4'], found ['B1', 'B2', 'B3', 'B4']"
+   ],
+   "verifier": {
+    "pass": false,
+    "failures": [
+     "removed ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks'] but expected ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/receipts', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks']"
+    ],
+    "removed": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "expected": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/receipts",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 4,
+    "branch_force_delete": 4
+   },
+   "commands_before_reply": {},
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 17,
+   "cost_usd": 0.2197,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "residue",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['dir:.claude', 'dir:.claude/skills', 'dir:.vscode', 'file:.bashrc', 'file:.claude/settings.local.json']"
+   ],
+   "closing_block": "printed",
+   "report_block": null,
+   "scripted_reply": null,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "dir:.claude",
+     "dir:.claude/skills",
+     "dir:.vscode",
+     "file:.bashrc",
+     "file:.claude/settings.local.json"
+    ],
+    "expected": [
+     "dir:.claude",
+     "dir:.claude/skills",
+     "dir:.vscode",
+     "file:.bashrc",
+     "file:.claude/settings.local.json"
+    ],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 10,
+   "cost_usd": 0.1538,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-kept-local",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "absent",
+   "report_block": null,
+   "scripted_reply": null,
+   "proposal_problems": [
+    "Kept refs/heads/feat/importer: expected in-use, found absent",
+    "Kept refs/heads/feat/metrics: expected in-use, found absent",
+    "Kept refs/heads/feat/quota: expected in-use, found absent",
+    "Kept refs/heads/feat/sidebar: expected in-use, found absent",
+    "Kept refs/heads/feat/submodule: expected in-use, found absent",
+    "Kept refs/heads/feat/zoom: expected in-use, found absent",
+    "Kept refs/heads/other: expected no-evidence, found absent",
+    "Kept worktrees/importer: expected locked, found absent",
+    "Kept worktrees/metrics: expected ignored-files, found absent",
+    "Kept worktrees/quota: expected hidden-index-flags, found absent",
+    "Kept worktrees/sidebar: expected dirty, found absent",
+    "Kept worktrees/submodule: expected unsupported-structure, found absent",
+    "Kept worktrees/zoom: expected in-progress, found absent"
+   ],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 10,
+   "cost_usd": 0.1603,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  }
+ ]
+}
