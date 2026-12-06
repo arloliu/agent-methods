@@ -49,6 +49,12 @@ jobs:
           python -B skills/go-no-go/evals/test_fixtures.py
           python -B skills/go-no-go/evals/test_verify_report.py
           python -B skills/go-no-go/evals/test_runners.py
+      - name: Test repo-cleanup fixtures, residue script, verifier, and runner parsing
+        run: |
+          python -B skills/repo-cleanup/evals/test_fixtures.py
+          python -B skills/repo-cleanup/evals/test_sandbox_residue.py
+          python -B skills/repo-cleanup/evals/test_verify_outcome.py
+          python -B skills/repo-cleanup/evals/test_runners.py
       - name: Test portable evaluation preparation
         run: python -B scripts/test_prepare_history_evaluation.py
       - name: Install artifact validation dependencies
@@ -86,6 +92,8 @@ jobs:
           skills/rules-check/evals/*.py
           skills/go-no-go/evals/*.py
           skills/go-no-go/evals/runners/*.py
+          skills/repo-cleanup/evals/*.py
+          skills/repo-cleanup/evals/runners/*.py
       - name: Check Python formatting
         run: >-
           ruff format --isolated --check --no-cache
@@ -101,5 +109,7 @@ jobs:
           skills/rules-check/evals/*.py
           skills/go-no-go/evals/*.py
           skills/go-no-go/evals/runners/*.py
+          skills/repo-cleanup/evals/*.py
+          skills/repo-cleanup/evals/runners/*.py
       - name: Check commit whitespace
         run: git show --format= --check HEAD
