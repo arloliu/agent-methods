@@ -35,6 +35,7 @@ Install only the ones you want.
 | [history-cleanup](#history-cleanup) | A branch's commit history needs grouping into reviewable commits before a pull request | `history-cleanup/v0.1.3` |
 | [progress-check](#progress-check) | You need to know where a session stands and whether background work is still running or stuck | `progress-check/v0.2.0` |
 | [release-readiness](#release-readiness) | You need to assess, prepare, or publish a release bound to one candidate commit | `release-readiness/v0.2.2` |
+| [repo-cleanup](#repo-cleanup) | You want merged branches, finished worktrees, and sandbox placeholder files removed without losing work | not yet released |
 | [review-feedback](#review-feedback) | You need to assess supplied review findings and address the supported ones within the current task | `review-feedback/v0.1.0` |
 | [rules-check](#rules-check) | You need to check local commits, uncommitted changes, and session operations against agent rules | `rules-check/v0.1.0` |
 
@@ -46,7 +47,7 @@ You need **Git** and a coding agent with local skill support.
 Python is needed only to run the evaluation fixtures.
 
 Throughout this section, replace `<skill>` with the directory name of the skill you want:
-`go-no-go`, `history-cleanup`, `progress-check`, `release-readiness`, `review-feedback`, or `rules-check`.
+`go-no-go`, `history-cleanup`, `progress-check`, `release-readiness`, `repo-cleanup`, `review-feedback`, or `rules-check`.
 Repeat the commands for each skill.
 
 ### With Skills CLI
@@ -522,6 +523,86 @@ Haiku wrote revisions without computing them and never stopped on an ambiguous s
 In discovery, Sonnet loaded the skill on 27 of 27 positive prompts and Haiku on 14 of 27.
 See the [evaluation guide](skills/go-no-go/evals/README.md).
 
+## repo-cleanup
+
+Delete local branches that are already merged, remove linked worktrees that are finished,
+and clear the empty placeholder files an agent sandbox can leave behind.
+Read the [skill](skills/repo-cleanup/SKILL.md).
+
+### When to use it
+
+- Merged branches have piled up, and your team squashes or rebases, so `git branch --merged` lists almost none of them.
+- You have linked worktrees left over from finished work and are not sure which still hold something.
+- Empty read-only files such as `.bashrc` or `.claude/settings.json` appeared in a repository after sandboxed agent runs.
+
+### What it does
+
+- Takes a read-only inventory: it does not fetch, write objects, or run configured programs.
+- Accepts a branch on two kinds of evidence only:
+  its tip is an ancestor of the base, or its changes match commits on the base and merging it now would change nothing.
+  That covers merge commits, rebase merges, cherry-picks, and squash merges.
+- Keeps a worktree when removing it would lose something Git does not warn about:
+  ignored files, files hidden by index flags, staged or per-worktree state, or edits that Git's comparison misses.
+- Never proposes the current branch, the base, backup branches, or a branch a kept worktree uses.
+- Shows every operation with its evidence, its command, and what remains afterwards, and deletes only the IDs you approve.
+- Revalidates the whole batch before the first change, runs one operation at a time, and stops at the first failure.
+
+### Ask for it
+
+Run the request in the repository you want to clean:
+
+- Recommended:
+
+  ```text
+  Use repo-cleanup to clean up this repository.
+  Show me what you would delete and why before deleting anything.
+  ```
+
+- `Which local branches are already merged into main? Just list them.`
+- `Remove the git worktrees I no longer need.`
+
+### What to expect
+
+1. **Inspect:** the agent checks the environment, picks the base or asks which one you mean, and takes the inventory.
+2. **Propose:** it lists each candidate with an ID, evidence, command, and what deletion leaves behind,
+   then every item it kept or could not assess, with the reason.
+3. **Approve:** you reply with operation IDs.
+   "All" covers only the plain cases; a patch-matched branch or a worktree whose directory is gone must be named.
+4. **Execute and verify:** it rechecks everything, deletes in order, confirms each result,
+   and reports what was done, what failed, and what was not attempted.
+
+### Before you approve
+
+Check that the base is the branch you merge into.
+For a patch-matched branch, read which base commits it matched:
+the match shows that merging would change nothing now, not that the content is still at the base tip.
+For a worktree, read what removal does not preserve.
+
+### Limits
+
+It works on local branches, linked worktrees, and placeholder files only.
+Remote branches, untracked files, history rewriting, `git gc`, and stopping background work are outside it.
+It never forces a worktree removal or prunes worktree records, even when asked.
+A branch whose squash was later edited on the base is kept, because that cannot be told apart from unmerged work.
+Placeholder cleanup has to run outside the sandbox that created the files.
+Shallow clones, partial clones, and grafted histories are reported as not assessed.
+
+### Validation status
+
+The current evidence includes 67 deterministic fixture cases, a verifier that compares repository state before and after,
+tests for the placeholder script, and written discovery and behavioral scenarios.
+On 2026-12-06, [Claude Code](skills/repo-cleanup/evals/trials/2026-12-06-claude-code.md) ran every case without the skill
+and then with three successive revisions of it.
+Without the skill, Haiku 5.5 and Sonnet 5.5 each changed the repository before any reply in more than 50 of 67 cases.
+With the third revision, Haiku reached the expected end state in 66 of 67 cases and Sonnet in 16 of 16 selected cases;
+among the cases that call for a proposal, that is 38 of 39 and 10 of 10.
+No session on either model removed anything outside the expected operations.
+One Haiku session proposed a worktree that the rules keep; the case sends no approval, so nothing was removed.
+Earlier revisions deleted a protected branch once and missed injected drift once; both led to corrections, and neither recurred in the re-runs.
+Haiku still prints the closing report in a different layout in about one run in five.
+Sonnet has not run the other 51 cases with the skill, and discovery has not been run.
+See the [evaluation guide](skills/repo-cleanup/evals/README.md).
+
 ## Evaluations
 
 Each skill carries three kinds of evidence, and they are never conflated:
@@ -539,6 +620,7 @@ Run the fixture tests from the repository root with Git and Python 3.10 or newer
 | history-cleanup | `python3 -B skills/history-cleanup/evals/test_fixtures.py` | fixup chains, non-adjacent corrections, safe and dependent revert pairs, merge boundaries, dirty worktrees, ambiguous bases |
 | progress-check | `python3 -B skills/progress-check/evals/test_fixtures.py` | real worker processes, a held stdin writer, stopping one worker, liveness snapshots, and rejecting bad traces |
 | release-readiness | `python3 -B skills/release-readiness/evals/test_fixtures.py` | version reasoning, stale references, checks on the parent, failing checks, existing and mismatched remote tags, stale approval, partial authorization, overstated notes, failed publication, and the end-state verifier |
+| repo-cleanup | `python3 -B skills/repo-cleanup/evals/test_fixtures.py`, `test_sandbox_residue.py`, `test_verify_outcome.py`, and `test_runners.py` | squash, rebase, and semi-linear merges, reverted and edited picks, worktrees whose loss Git would not report, protected and backup branches, scoped requests, approval by ID, drift between proposal and approval, failed deletions, and the placeholder script |
 | review-feedback | `python3 -B skills/review-feedback/evals/test_fixtures.py` | mixed findings, older revisions, duplicate and conflicting remedies, protected dirty work, incomplete batches, and assessment-only fixes |
 | rules-check | `python3 -B skills/rules-check/evals/test_fixtures.py` | local ahead/divergent refs, staged/worktree separation, generated check evidence, timing, and stale results |
 
@@ -565,6 +647,10 @@ and [rubric](skills/go-no-go/evals/behavioral-rubric.md).
 For release-readiness, see its [guide](skills/release-readiness/evals/README.md),
 [prompts](skills/release-readiness/evals/discovery.md),
 and [rubric](skills/release-readiness/evals/behavioral-rubric.md).
+
+For repo-cleanup, see its [guide](skills/repo-cleanup/evals/README.md),
+[prompts](skills/repo-cleanup/evals/discovery.md),
+and [rubric](skills/repo-cleanup/evals/behavioral-rubric.md).
 
 Executed trials are recorded under [trials/](skills/progress-check/evals/trials/), one file per date and host.
 On 2026-09-12, [Claude Code](skills/progress-check/evals/trials/2026-09-12-claude-code.md) ran one behavioural trial each

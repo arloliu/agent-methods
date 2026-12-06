@@ -94,6 +94,8 @@ Use agent-methods to govern evidence and completion:
   It compares both against the applicable agent rules.
 - [`release-readiness`](../skills/release-readiness/SKILL.md) prepares and publishes a version bound to one candidate commit.
   It tags and publishes only a candidate judged ready, after you approve the displayed plan.
+- [`repo-cleanup`](../skills/repo-cleanup/SKILL.md) removes merged branches and finished worktrees once work has landed.
+  It recognizes squash and rebase merges, and deletes only the operations you approve by ID.
 
 ## Default flow
 
@@ -133,6 +135,9 @@ It can run a step you pre-authorize after a `go`, but only one that edits Git-tr
 `progress-check` sits beside this flow rather than inside it.
 Use it before a phase transition or completion claim when the session started background work.
 
+`repo-cleanup` comes after the flow.
+Use it once changes are merged, to delete the merged branches and finished worktrees the work left behind.
+
 ## Phase handoffs
 
 Each phase should produce evidence that the next phase can consume.
@@ -151,6 +156,7 @@ Each phase should produce evidence that the next phase can consume.
 | Prepare history | `history-cleanup` | Commits form coherent groups, the user approved any rewrite, and verification confirms tree equality. |
 | Check process compliance | `rules-check` | The final commits, worktree, checks, approvals, and session actions satisfy repository rules. |
 | Release a version | `release-readiness` | The tag, notes, version references, and release entry describe one verified candidate commit, and each publication status is observed. |
+| Clean up after merging | `repo-cleanup` | Every deleted branch and worktree was proposed with evidence and approved by ID, and the report states what was done, failed, or not attempted. |
 | Transfer context | `handoff` | The next session receives artifact references, current state, and unresolved decisions. |
 
 ## Common paths
