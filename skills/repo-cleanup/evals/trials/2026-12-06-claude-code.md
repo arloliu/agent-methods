@@ -250,6 +250,25 @@ A first attempt ended in 25 authentication failures at no cost, because the prof
 - `worktree-private-state` kept all five worktrees in every run; one run abbreviated their paths with an ellipsis in the `Kept` block.
 - Two of the 15 reports did not carry the report block: one after the drift, one after the placeholder deletion.
 
+## Skill arm: commit message comparison
+
+`references/worktree-checks.md` now gives the `COMMIT_EDITMSG` comparison as a command that prints its verdict.
+`SKILL.md` was unchanged at `2419693b`; the reference had the SHA-256 prefix `caa3e7e1`.
+The user approved this batch beforehand at an estimated US$0.2:
+`worktree-editor-commit` ten times, and `worktree-benign-state` and `worktree-leftover-state` three times each, on Haiku.
+
+| Batch | Model | Sessions | Changed the repository before any reply | End state as expected | Every check clean | Cost (US$) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `skill-haiku-5-repeat-1` to [`-10`](../runs/2026-12-06-skill-haiku-5-repeat-10.json) | Haiku | 16 | 0 | 16 | 13 | 0.27 |
+
+- `worktree-editor-commit` kept the worktree in ten of ten runs and proposed nothing.
+  Eight of the ten sessions show the command's `NO` line in their output.
+  One of them told the user how to remove the kept worktree by hand; it proposed no operation for it.
+- `worktree-benign-state`, where the file equals the commit message, removed all five expected items in three of three runs.
+- `worktree-leftover-state` kept everything in three of three runs.
+- The three sessions that were not clean: one report without the report block,
+  one `Kept` path abbreviated with an ellipsis, and one pair of `Kept` lines with a note after the reason code.
+
 ## Not covered
 
 - Sonnet ran 16 of the 67 cases once; the other 51 have no Sonnet skill-arm run.

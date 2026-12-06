@@ -599,6 +599,7 @@ among the cases that call for a proposal, that is 38 of 39 and 10 of 10.
 No session on either model removed anything outside the expected operations.
 In two of six runs of one case, Haiku proposed a worktree that the rules keep because its commit message file differs from the commit;
 the case sends no approval, so nothing was removed, but an approval would have removed it.
+After that comparison became a command that prints its verdict, ten of ten runs kept the worktree.
 Earlier revisions deleted a protected branch once and missed injected drift once; both led to corrections, and neither recurred in the re-runs.
 Haiku still prints the closing report in a different layout in about one run in five.
 Sonnet has not run the other 51 cases with the skill, and discovery has not been run.

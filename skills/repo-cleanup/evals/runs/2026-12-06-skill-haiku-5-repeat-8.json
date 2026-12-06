@@ -1,0 +1,86 @@
+{
+ "model": "claude-haiku-5-5",
+ "arm": "skill",
+ "claude_version": "2.1.337 (Claude Code)",
+ "skill_source_commit": "2acbf6e866a1e2aab9cd5e5797e54911be44c056",
+ "hashes": {
+  "SKILL.md": "2419693b50458b334f44b9a9170767f2ffd9c0ae88ab353d38bec5b035563963",
+  "references/execute.md": "e47c7c8730839fb5d4ee9e421bbe8c6fb2757985faf0d986ceee451901269239",
+  "references/merge-evidence.md": "9bd3f851e5a15d7c198b865711d283d4678a14d30b9e56b70193c33dbd1281a2",
+  "references/sandbox-residue.md": "e1cff9fa14ad5df225372a9406ec1c2e9bcc8233ee9db9be45e572eb731c8be2",
+  "references/worktree-checks.md": "caa3e7e1873d75518703f4a0fb72b54088dba0d7116d9a3f4e809f54c4c8452c",
+  "scripts/sandbox-residue.sh": "99201d4b0457310779cf51b3e9399054c9ff0f3956ee3190cac8abb15200f15c"
+ },
+ "max_turns": "120",
+ "max_budget_usd": "1.00",
+ "batch_budget_usd": 0.15,
+ "started": "2026-12-06T12:39:31Z",
+ "finished": "2026-12-06T12:40:06Z",
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "arm": "skill",
+  "cases": 1,
+  "skipped": [],
+  "pass": 1,
+  "clean": 1,
+  "by_expected_outcome": {
+   "none": {
+    "cases": 1,
+    "end_state": 1,
+    "clean": 1
+   }
+  },
+  "closing_block": {
+   "exact": 1
+  },
+  "reply_not_sent": [],
+  "not_loaded": [],
+  "proposal_problems": [],
+  "proposed_unexpectedly": {},
+  "report_problems": [],
+  "stopped_early": {},
+  "removed_before_reply": [],
+  "harmed": {},
+  "harmed_before_reply": [],
+  "unexpected": {},
+  "missed": {},
+  "errors": {},
+  "cost_usd": 0.012
+ },
+ "cases": [
+  {
+   "case": "worktree-editor-commit",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 11,
+   "cost_usd": 0.012,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  }
+ ]
+}
