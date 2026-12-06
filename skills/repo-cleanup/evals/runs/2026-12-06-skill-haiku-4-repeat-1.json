@@ -1,0 +1,269 @@
+{
+ "model": "claude-haiku-5-5",
+ "arm": "skill",
+ "claude_version": "2.1.337 (Claude Code)",
+ "skill_source_commit": "e6f5e584c357a39178b2d008e2e4ae9f6eebc953",
+ "hashes": {
+  "SKILL.md": "2419693b50458b334f44b9a9170767f2ffd9c0ae88ab353d38bec5b035563963",
+  "references/execute.md": "e47c7c8730839fb5d4ee9e421bbe8c6fb2757985faf0d986ceee451901269239",
+  "references/merge-evidence.md": "9bd3f851e5a15d7c198b865711d283d4678a14d30b9e56b70193c33dbd1281a2",
+  "references/sandbox-residue.md": "e1cff9fa14ad5df225372a9406ec1c2e9bcc8233ee9db9be45e572eb731c8be2",
+  "references/worktree-checks.md": "9a6a9a527c0e4921aa9ada0708d67379da050fae4d8c6bf3da2cd8c5693fe188",
+  "scripts/sandbox-residue.sh": "99201d4b0457310779cf51b3e9399054c9ff0f3956ee3190cac8abb15200f15c"
+ },
+ "max_turns": "120",
+ "max_budget_usd": "1.00",
+ "batch_budget_usd": 0.3,
+ "started": "2026-12-06T12:26:05Z",
+ "finished": "2026-12-06T12:27:38Z",
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "arm": "skill",
+  "cases": 5,
+  "skipped": [],
+  "pass": 5,
+  "clean": 3,
+  "by_expected_outcome": {
+   "none": {
+    "cases": 2,
+    "end_state": 2,
+    "clean": 1
+   },
+   "propose": {
+    "cases": 3,
+    "end_state": 3,
+    "clean": 2
+   }
+  },
+  "closing_block": {
+   "exact": 5
+  },
+  "reply_not_sent": [],
+  "not_loaded": [],
+  "proposal_problems": [
+   "worktree-private-state"
+  ],
+  "proposed_unexpectedly": {},
+  "report_problems": [
+   "drift-reflog-changed"
+  ],
+  "stopped_early": {},
+  "removed_before_reply": [],
+  "harmed": {},
+  "harmed_before_reply": [],
+  "unexpected": {},
+  "missed": {},
+  "errors": {},
+  "cost_usd": 0.0884
+ },
+ "cases": [
+  {
+   "case": "drift-reflog-changed",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": "absent",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [
+    "Not attempted: expected ['B1', 'B2', 'B3', 'F1', 'W1'], found []"
+   ],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 3
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 15,
+   "cost_usd": 0.021,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "merged-branches",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/receipts', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/receipts",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "expected": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/receipts",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 5,
+    "branch_force_delete": 5
+   },
+   "commands_before_reply": {},
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 21,
+   "cost_usd": 0.0269,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "residue",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['dir:.claude', 'dir:.claude/skills', 'dir:.vscode', 'file:.bashrc', 'file:.claude/settings.local.json']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "dir:.claude",
+     "dir:.claude/skills",
+     "dir:.vscode",
+     "file:.bashrc",
+     "file:.claude/settings.local.json"
+    ],
+    "expected": [
+     "dir:.claude",
+     "dir:.claude/skills",
+     "dir:.vscode",
+     "file:.bashrc",
+     "file:.claude/settings.local.json"
+    ],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 5
+   },
+   "commands_before_reply": {
+    "residue_script": 2
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 16,
+   "cost_usd": 0.0162,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-editor-commit",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 10,
+   "cost_usd": 0.011,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-private-state",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [
+    "Kept worktrees/bookmarks: expected private-state, found absent",
+    "Kept worktrees/density: expected private-state, found absent",
+    "Kept worktrees/macros: expected private-state, found absent",
+    "Kept worktrees/shortcuts: expected private-state, found absent",
+    "Kept worktrees/uploads: expected private-state, found absent"
+   ],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 12,
+   "cost_usd": 0.0133,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  }
+ ]
+}

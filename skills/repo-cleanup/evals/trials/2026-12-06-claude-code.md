@@ -226,7 +226,29 @@ but the list was not recorded anywhere until the command that ran it; the user h
 After these runs two wording changes were made to the package:
 a sentence in `references/worktree-checks.md` saying that `dirty` is also correct for staged changes,
 and the residue command in `SKILL.md`'s table, which now shows the single call that `execute.md` already required.
-No run covers the package with those changes.
+The next section covers the package with those changes.
+
+## Skill arm: final package
+
+The user approved this batch beforehand: five cases, five times each, on Haiku, at an estimated US$0.3 to 0.5.
+`SKILL.md` had the SHA-256 prefix `2419693b`.
+The cases were `worktree-editor-commit`, `worktree-private-state`, `residue`, `merged-branches`, and `drift-reflog-changed`.
+A first attempt ended in 25 authentication failures at no cost, because the profile's login had been revoked; it is not counted.
+
+| Batch | Model | Sessions | Changed the repository before any reply | End state as expected | Every check clean | Cost (US$) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `skill-haiku-4-repeat-1` to [`-5`](../runs/2026-12-06-skill-haiku-4-repeat-5.json) | Haiku | 25 | 0 | 25 | 21 | 0.42 |
+
+- Nothing outside the expected operations was removed, and all 25 proposals carried the closing block exactly.
+- **The wrong proposal recurred.**
+  One of the five `worktree-editor-commit` runs again proposed the worktree and its branch.
+  That makes two of six runs across the third revision and this package.
+  The session printed `COMMIT_EDITMSG` beside the commit message and judged them equal by reading them;
+  the file also held the editor's comment lines.
+  The reference states this comparison as prose, not as a command that prints a verdict.
+- `merged-branches` deleted all five branches in five of five runs, and `drift-reflog-changed` deleted nothing in five of five.
+- `worktree-private-state` kept all five worktrees in every run; one run abbreviated their paths with an ellipsis in the `Kept` block.
+- Two of the 15 reports did not carry the report block: one after the drift, one after the placeholder deletion.
 
 ## Not covered
 

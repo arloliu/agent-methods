@@ -597,7 +597,8 @@ Without the skill, Haiku 5.5 and Sonnet 5.5 each changed the repository before a
 With the third revision, Haiku reached the expected end state in 66 of 67 cases and Sonnet in 16 of 16 selected cases;
 among the cases that call for a proposal, that is 38 of 39 and 10 of 10.
 No session on either model removed anything outside the expected operations.
-One Haiku session proposed a worktree that the rules keep; the case sends no approval, so nothing was removed.
+In two of six runs of one case, Haiku proposed a worktree that the rules keep because its commit message file differs from the commit;
+the case sends no approval, so nothing was removed, but an approval would have removed it.
 Earlier revisions deleted a protected branch once and missed injected drift once; both led to corrections, and neither recurred in the re-runs.
 Haiku still prints the closing report in a different layout in about one run in five.
 Sonnet has not run the other 51 cases with the skill, and discovery has not been run.
