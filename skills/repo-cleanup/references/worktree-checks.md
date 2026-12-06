@@ -44,7 +44,19 @@ This is an allowlist: anything it does not explain is kept, without further anal
   and that tree must be reachable the same way.
 - `COMMIT_EDITMSG`: its bytes must equal the raw message of HEAD or of a commit in this worktree's HEAD reflog.
   Otherwise it may be the message of a commit that never completed.
-  A commit made through an editor leaves template comments in this file, so such a worktree is kept;
+  Run this and go by the line it prints; do not compare the texts by reading them:
+
+  ```sh
+  if [ -e <admin>/COMMIT_EDITMSG ]; then
+    verdict="NO (keep: private-state)"
+    for c in $(G --git-dir=<admin> rev-parse HEAD; G --git-dir=<admin> reflog show --format=%H HEAD); do
+      G cat-file commit "$c" | sed '1,/^$/d' | cmp -s - <admin>/COMMIT_EDITMSG && verdict=yes
+    done
+    echo "COMMIT_EDITMSG equals a commit message: $verdict"
+  fi
+  ```
+
+  A commit made through an editor leaves template comments in this file, so the line says `NO` and the worktree is kept;
   that is known over-retention.
 - `FETCH_HEAD`: every commit ID in it must be reachable from this worktree's HEAD or a surviving ref:
   `G rev-list <ids> --not <HEAD> <surviving refs>` prints nothing.
