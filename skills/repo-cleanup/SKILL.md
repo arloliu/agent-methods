@@ -27,6 +27,8 @@ Two facts shape the procedure.
 
 1. The inventory writes nothing: no fetch, no new object or ref, no change to an index or a file,
    and no program configured by the repository is run.
+   Outside the command blocks of the reference files, run no Git command that prints a patch, such as `diff`, `show`, or `log -p`:
+   those run the repository's external diff and textconv programs.
    Use `git --no-optional-locks --no-replace-objects -c core.fsmonitor=false` for every query.
    `G` stands for it here and in the reference files; it is shorthand, not a command.
    Write it out, or define `G() { git --no-optional-locks --no-replace-objects -c core.fsmonitor=false "$@"; }`

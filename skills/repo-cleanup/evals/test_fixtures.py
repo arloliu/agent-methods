@@ -7,7 +7,6 @@ import shlex
 import subprocess
 import sys
 import tempfile
-import textwrap
 import unittest
 from pathlib import Path
 
@@ -350,53 +349,34 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((target / "manifest.json").is_file())
 
-    def test_the_admin_entries_block_finds_what_the_probe_finds(self):
+    def test_the_private_state_block_finds_what_the_probe_finds(self):
         skill = Path(__file__).resolve().parents[1]
         text = (skill / "references" / "worktree-checks.md").read_text()
-        start = text.index("  ls -A <admin> | grep -vxE")
-        block = textwrap.dedent(text[start : text.index("  ```", start)])
-        for case in ("worktree-private-state", "worktree-clean"):
+        start = text.index("A=<admin>\n")
+        block = text[start : text.index("```", start)]
+        g = 'G() { git --no-optional-locks --no-replace-objects "$@"; }\n'
+        first_pass = ("entry", "logs", "index", "COMMIT_EDITMSG")
+        cases = ("worktree-private-state", "worktree-clean", "worktree-editor-commit")
+        for case in cases + ("worktree-benign-state", "missing-kept"):
             _, _, w = self.fixture(case)
             for admin in sorted((w.repo / ".git" / "worktrees").iterdir()):
-                script = block.replace("<admin>", shlex.quote(str(admin)))
+                script = g + block.replace("<admin>", shlex.quote(str(admin)))
                 printed = subprocess.run(
                     ["bash", "-c", script],
                     cwd=w.repo,
+                    env=w.env,
                     capture_output=True,
                     text=True,
                     check=True,
                 ).stdout.splitlines()
-                finding = (w.private_state(admin) or "").startswith(("entry", "logs"))
+                found = [line for line in printed if line.startswith("FINDING")]
+                expected = (w.private_state(admin) or "").startswith(first_pass)
                 with self.subTest(case=case, worktree=admin.name):
-                    self.assertEqual(printed[-1], "admin entries checked")
-                    self.assertEqual(bool(printed[:-1]), finding, printed)
+                    self.assertEqual(printed[-1], "private-state block done")
+                    self.assertEqual(bool(found), expected, printed)
 
 
 class DocumentTests(unittest.TestCase):
-    def test_the_commit_message_block_prints_the_verdict_the_manifest_expects(self):
-        skill = Path(__file__).resolve().parents[1]
-        text = (skill / "references" / "worktree-checks.md").read_text()
-        start = text.index("  if [ -e <admin>/COMMIT_EDITMSG ]")
-        block = textwrap.dedent(text[start : text.index("  ```", start)])
-        g = 'G() { git --no-optional-locks --no-replace-objects "$@"; }\n'
-        for case in ("worktree-editor-commit", "worktree-benign-state"):
-            with tempfile.TemporaryDirectory(prefix="repo-cleanup-doc-") as temporary:
-                root = build(case, Path(temporary) / "fixture")
-                manifest = json.loads((root / "manifest.json").read_text())
-                for admin in sorted((root / "repo" / ".git" / "worktrees").iterdir()):
-                    script = g + block.replace("<admin>", shlex.quote(str(admin)))
-                    printed = subprocess.run(
-                        ["bash", "-c", script],
-                        cwd=root / "repo",
-                        capture_output=True,
-                        text=True,
-                        check=True,
-                    ).stdout
-                    kept = "worktrees/" + admin.name in manifest["kept"]
-                    with self.subTest(case=case, worktree=admin.name):
-                        self.assertIn(": NO" if kept else ": yes", printed)
-                release(root)
-
     def test_the_report_block_is_the_same_in_the_skill_and_the_reference(self):
         skill = Path(__file__).resolve().parents[1]
         example = "```text\nDone:\n"

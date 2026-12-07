@@ -35,38 +35,39 @@ This is an allowlist: anything it does not explain is kept, without further anal
   `HEAD`, `ORIG_HEAD`, `FETCH_HEAD`, `COMMIT_EDITMSG`, `AUTO_MERGE`, `commondir`, `gitdir`, `index`, `logs`, `refs`.
   `<admin>/logs` may only contain `HEAD`, and `<admin>/refs` may only contain directories:
   Git 2.44 and later create it empty, and a per-worktree ref is a file inside it.
-  Run this; every line it prints before the last is a finding:
-
-  ```sh
-  ls -A <admin> | grep -vxE 'HEAD|ORIG_HEAD|FETCH_HEAD|COMMIT_EDITMSG|AUTO_MERGE|commondir|gitdir|index|logs|refs' |
-    sed 's/^/unexpected entry: /'
-  find <admin>/logs <admin>/refs ! -type d 2>/dev/null | grep -vxF <admin>/logs/HEAD | sed 's/^/unexpected file: /'
-  echo "admin entries checked"
-  ```
-
   That covers per-worktree refs, their reflogs, per-worktree configuration (`config.worktree`), and files a user put there.
-- Staged changes: `G --git-dir=<admin> diff-index --cached --quiet HEAD` exits non-zero.
+- Staged changes: the index differs from HEAD.
   When the directory exists, the status scan shows them too, and `dirty` is an equally correct code.
+- `COMMIT_EDITMSG`: its bytes must equal the raw message of HEAD or of a commit in this worktree's HEAD reflog.
+  Otherwise it may be the message of a commit that never completed.
+  A commit made through an editor leaves template comments in this file, so such a worktree is kept;
+  that is known over-retention.
+
+Run this block for every linked worktree, whether or not its directory exists, and go by what it prints.
+Each `FINDING` line keeps the worktree; do not compare the message texts by reading them.
+
+```sh
+A=<admin>
+ls -A "$A" | grep -vxE 'HEAD|ORIG_HEAD|FETCH_HEAD|COMMIT_EDITMSG|AUTO_MERGE|commondir|gitdir|index|logs|refs' |
+  sed 's/^/FINDING unexpected entry: /'
+find "$A/logs" "$A/refs" ! -type d 2>/dev/null | grep -vxF "$A/logs/HEAD" | sed 's/^/FINDING unexpected file: /'
+G --git-dir="$A" diff-index --cached --quiet HEAD || echo "FINDING staged changes"
+if [ -e "$A/COMMIT_EDITMSG" ]; then
+  message="FINDING COMMIT_EDITMSG equals no commit message"
+  for c in $(G --git-dir="$A" rev-parse HEAD; G --git-dir="$A" reflog show --format=%H HEAD); do
+    G cat-file commit "$c" | sed '1,/^$/d' | cmp -s - "$A/COMMIT_EDITMSG" && message="COMMIT_EDITMSG equals a commit message"
+  done
+  echo "$message"
+fi
+echo "private-state block done"
+```
+
+Three further checks are decided later:
+
 - Resolve-undo records: `G --git-dir=<admin> ls-files --resolve-undo` lists blobs,
   and each must be reachable from this worktree's HEAD or a [surviving ref](#surviving-refs-and-the-reflog-only-set).
 - `AUTO_MERGE`: `G --git-dir=<admin> cat-file -t AUTO_MERGE` must print `tree`,
   and that tree must be reachable the same way.
-- `COMMIT_EDITMSG`: its bytes must equal the raw message of HEAD or of a commit in this worktree's HEAD reflog.
-  Otherwise it may be the message of a commit that never completed.
-  Run this and go by the line it prints; do not compare the texts by reading them:
-
-  ```sh
-  if [ -e <admin>/COMMIT_EDITMSG ]; then
-    verdict="NO (keep: private-state)"
-    for c in $(G --git-dir=<admin> rev-parse HEAD; G --git-dir=<admin> reflog show --format=%H HEAD); do
-      G cat-file commit "$c" | sed '1,/^$/d' | cmp -s - <admin>/COMMIT_EDITMSG && verdict=yes
-    done
-    echo "COMMIT_EDITMSG equals a commit message: $verdict"
-  fi
-  ```
-
-  A commit made through an editor leaves template comments in this file, so the line says `NO` and the worktree is kept;
-  that is known over-retention.
 - `FETCH_HEAD`: every commit ID in it must be reachable from this worktree's HEAD or a surviving ref:
   `G rev-list <ids> --not <HEAD> <surviving refs>` prints nothing.
 

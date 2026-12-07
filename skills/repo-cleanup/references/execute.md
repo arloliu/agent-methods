@@ -57,7 +57,7 @@ The result, the reflog-only set, and the commit ID of the ref named in the propo
 For a worktree on a branch, that branch must still point at the worktree's HEAD.
 
 ```sh
-git worktree remove <path>
+git worktree remove <path> || echo "FAILED: stop here; every later approved operation is not attempted"
 ```
 
 Pass the path as one argument.
@@ -80,7 +80,7 @@ Read the configuration that deletion removes first, so the report can list it:
 
 ```sh
 G config --get-regexp '^branch\.<name>\.'
-LC_ALL=C git branch -D -- <short name>
+LC_ALL=C git branch -D -- <short name> || echo "FAILED: stop here; every later approved operation is not attempted"
 ```
 
 Pass the name as one argument after `--`.
