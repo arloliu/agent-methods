@@ -142,6 +142,7 @@ def reduce(batch):
         "model",
         "arm",
         "claude_version",
+        "git_version",
         "skill_source_commit",
         "hashes",
         "max_turns",

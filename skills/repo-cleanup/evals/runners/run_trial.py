@@ -348,6 +348,10 @@ def main():
         "claude_version": subprocess.run(
             ["claude", "--version"], capture_output=True, text=True
         ).stdout.strip(),
+        # fixtures and sessions use the Git on PATH, and its version changes what a worktree holds
+        "git_version": subprocess.run(
+            ["git", "--version"], capture_output=True, text=True
+        ).stdout.strip(),
         "skill_source_commit": subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True
         ).stdout.strip(),
