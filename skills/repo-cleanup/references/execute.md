@@ -56,10 +56,11 @@ and `Details:` must still name the approved ref and commit ID.
 The ID may differ once an earlier worktree of the batch is gone.
 
 ```sh
-git worktree remove <path> || echo "FAILED: stop here; every later approved operation is not attempted"
+git worktree remove <path> && echo "REMOVED" || echo "FAILED: stop here; every later approved operation is not attempted"
 ```
 
 Pass the path as one argument.
+Go by the `REMOVED` or `FAILED` line, not by the exit status of a longer command line that also holds the verification.
 Verify with `G worktree list --porcelain -z` that the record is gone and that the directory no longer exists.
 
 When the command fails, report the two facts separately: whether the record remains and whether the directory remains.
