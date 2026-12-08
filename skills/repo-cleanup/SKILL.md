@@ -152,7 +152,8 @@ refs/heads/feat/export
 EOF
 ```
 
-`--scope` is `branches` when the request leaves worktrees out, `worktrees` when it leaves branches out, and `all` otherwise.
+`--scope` is `branches` when the request leaves worktrees out, `worktrees` when it leaves branches out,
+`none` when it leaves both out, and `all` otherwise.
 The script judges every worktree, decides which branches a staying worktree keeps in use,
 fixes the surviving refs, and computes every reflog-only set.
 Go by what it prints.
@@ -171,7 +172,7 @@ A line under `Branches:` has one of these states:
 
 - `candidate`: a branch operation that depends on the worktree IDs in the third field, or on `none`.
 - `in-use`: Kept, `in-use`, also for a branch without evidence; the third field names the worktrees that use it.
-- `protected`: the current branch.
+- `protected`: the current branch, or the branch a bare repository's HEAD names.
 - `out-of-scope`: Kept, `out-of-scope`.
 - `not-assessed`: Not assessed, `unreadable`, because a worktree could not be read and its use of branches is unknown.
 

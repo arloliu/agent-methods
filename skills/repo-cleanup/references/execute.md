@@ -74,8 +74,10 @@ Revalidate each of these against the approved values:
 - The base still resolves to the approved commit ID.
 - Its tip is the approved commit ID.
 - Its `branch.<name>.*` configuration is unchanged.
-
-The batch revalidation has already compared its reflog-only set and the surviving refs.
+- Its reflog-only set is unchanged:
+  run `scripts/worktree-check.sh` again with the scope of the proposal and the input lines minus the branches already deleted,
+  without `--expect`.
+  `Branches:` must still show it as `candidate`, and `Reflog-only:` must list the same commits for it as the proposal did.
 
 Read the configuration that deletion removes first, so the report can list it:
 

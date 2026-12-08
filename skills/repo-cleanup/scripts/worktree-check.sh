@@ -4,7 +4,7 @@
 # fix the surviving refs, and compute the reflog-only sets.
 # Read-only.
 #
-#   worktree-check.sh [--scope all|branches|worktrees] [--expect <checksum>]
+#   worktree-check.sh [--scope all|branches|worktrees|none] [--expect <checksum>]
 #
 # Standard input: one full ref per line, `refs/heads/...`, for every branch that has merge evidence
 # and is not protected, a backup branch, or a symref.
@@ -12,6 +12,7 @@
 #   --scope all        branches and worktrees may both be proposed (default)
 #   --scope branches   no worktree will be removed, so every branch a worktree uses is in use
 #   --scope worktrees  no branch will be deleted, so every ref survives
+#   --scope none       neither: the request is about something else, such as residue
 #   --expect <checksum>  print one line, `worktree-check unchanged` or a `DRIFT` line, and exit 0 or 1
 #
 # Output: the headings `Operations:`, `Kept:`, `Protected:`, `Not assessed:`, `Branches:`, `Reflog-only:`,
@@ -38,7 +39,7 @@ not_assessed() {
 }
 
 usage() {
-  sed -n '3,23p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '3,24p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -206,10 +207,11 @@ early_checks() {
 late_private_state() {
   local i=$1 a=${W_ADMIN[$1]} undo tree='' need ids
   local keep="${W_HEAD[$1]}$NL$SURVIVING"
-  undo=$(G --git-dir="$a" ls-files --resolve-undo 2>/dev/null | awk '{print $2}') || {
+  undo=$(G --git-dir="$a" ls-files --resolve-undo 2>/dev/null) || {
     result kept private-state "resolve-undo records cannot be read"
     return
   }
+  undo=$(printf '%s\n' "$undo" | awk '{print $2}')
   if [ -e "$a/AUTO_MERGE" ]; then
     if [ "$(G --git-dir="$a" cat-file -t AUTO_MERGE 2>/dev/null)" != tree ]; then
       result kept private-state "AUTO_MERGE is not a tree"
@@ -226,8 +228,8 @@ late_private_state() {
     fi
   fi
   if [ -e "$a/FETCH_HEAD" ]; then
-    ids=$(awk 'NF {print $1}' "$a/FETCH_HEAD" 2>/dev/null)
-    if ! need=$(unreached "$ids" "$keep" 2>/dev/null) || [ -n "$need" ]; then
+    if ! ids=$(awk 'NF {print $1}' "$a/FETCH_HEAD" 2>/dev/null) ||
+      ! need=$(unreached "$ids" "$keep" 2>/dev/null) || [ -n "$need" ]; then
       result kept private-state "FETCH_HEAD names a commit that no surviving ref reaches"
     fi
   fi
@@ -362,8 +364,10 @@ while [ $# -gt 0 ]; do
   *) usage ;;
   esac
 done
-case $SCOPE in all | branches | worktrees) ;; *) usage ;; esac
+case $SCOPE in all | branches | worktrees | none) ;; *) usage ;; esac
 [ ! -t 0 ] || usage
+case $SCOPE in branches | none) WORKTREES_STAY=1 ;; *) WORKTREES_STAY=0 ;; esac
+case $SCOPE in worktrees | none) BRANCHES_STAY=1 ;; *) BRANCHES_STAY=0 ;; esac
 
 for tool in git find stat sort awk sed tr cut cmp cksum grep; do
   command -v "$tool" >/dev/null 2>&1 || not_assessed "missing command: $tool"
@@ -382,7 +386,18 @@ else
   INVOKING=
 fi
 
-CANDIDATES=$(grep . | sort -u)
+# Read the input with a bounded wait, so that a call without a heredoc ends instead of blocking.
+CANDIDATES=
+while :; do
+  IFS= read -r -t 5 ref
+  status=$?
+  [ -z "$ref" ] || CANDIDATES="$CANDIDATES$ref$NL"
+  [ "$status" -eq 0 ] && continue
+  [ "$status" -le 128 ] && break
+  echo "no input arrived on standard input: give the branches in a heredoc, or an empty heredoc" >&2
+  exit 2
+done
+CANDIDATES=$(printf '%s' "$CANDIDATES" | sort -u)
 while IFS= read -r ref; do
   [ -n "$ref" ] || continue
   case $ref in refs/heads/?*) ;; *)
@@ -400,6 +415,7 @@ GIVEN=$(printf '%s\n' "$CANDIDATES" | grep -c .)
 # The worktree records.
 G worktree list --porcelain -z >/dev/null 2>&1 || not_assessed "cannot list the worktrees"
 N=-1
+BARE=0
 while IFS= read -r -d '' field || [ -n "$field" ]; do
   case $field in
   "worktree "*)
@@ -410,6 +426,7 @@ while IFS= read -r -d '' field || [ -n "$field" ]; do
     ;;
   "HEAD "*) W_HEAD[N]=${field#HEAD } ;;
   "branch "*) W_BRANCH[N]=${field#branch } ;;
+  bare) BARE=1 ;;
   locked) W_LOCKED[N]=1 ;;
   "locked "*) W_LOCKED[N]=1 W_REASON[N]=${field#locked } ;;
   prunable*) W_PRUNABLE[N]=1 ;;
@@ -419,17 +436,24 @@ done < <(G worktree list --porcelain -z)
 
 # First pass: everything that does not depend on the surviving refs.
 USES=0
-CURRENT=0
+OWN=
 for ((i = 0; i <= N; i++)); do
   if [ "$i" -eq 0 ]; then
     W_CLASS[0]=protected
+    # Protected branches: the one a bare repository's HEAD names, and the current branch.
+    if [ "$BARE" = 1 ]; then
+      W_BRANCH[0]=$(G --git-dir="$COMMON" symbolic-ref -q HEAD 2>/dev/null)
+      OWN=${W_BRANCH[0]}
+    elif [ -z "$INVOKING" ] || [ "$(canonical "${W_PATH[0]}")" = "$INVOKING" ]; then
+      OWN=${W_BRANCH[0]}
+    fi
     record_uses 0 "$COMMON"
     continue
   fi
   result pending "" ""
   if [ -n "$INVOKING" ] && [ "$(canonical "${W_PATH[$i]}")" = "$INVOKING" ]; then
     result protected "" ""
-    CURRENT=$i
+    OWN="$OWN$NL${W_BRANCH[$i]}"
     find_admin "${W_PATH[$i]}" && W_ADMIN[i]=$ADMIN
   else
     early_checks "$i"
@@ -445,7 +469,7 @@ done
 # A branch used by a worktree that stays is in use; the others given on standard input are the candidates.
 IN_USE=
 for ((k = 0; k < USES; k++)); do
-  if [ "$SCOPE" = branches ] || [ "${W_CLASS[${USE_WT[$k]}]}" != pending ]; then
+  if [ "$WORKTREES_STAY" = 1 ] || [ "${W_CLASS[${USE_WT[$k]}]}" != pending ]; then
     IN_USE="$IN_USE${USE_REF[$k]}$NL"
   fi
 done
@@ -455,7 +479,7 @@ for ((i = 1; i <= N; i++)); do
   [ "${W_CODE[$i]}" != unreadable ] || BLIND=1
 done
 DELETABLE=
-if [ "$SCOPE" != worktrees ] && [ "$BLIND" = 0 ]; then
+if [ "$BRANCHES_STAY" = 0 ] && [ "$BLIND" = 0 ]; then
   while IFS= read -r ref; do
     [ -z "$ref" ] || has_line "$IN_USE" "$ref" || DELETABLE="$DELETABLE$ref$NL"
   done <<<"$CANDIDATES"
@@ -486,7 +510,7 @@ for ((i = 1; i <= N; i++)); do
       [ -n "${W_KEEPER[$i]}" ] || result kept no-surviving-ref "its detached HEAD is in no surviving ref"
     fi
   fi
-  if [ "$R_CLASS" = pending ] && [ "$SCOPE" = branches ]; then
+  if [ "$R_CLASS" = pending ] && [ "$WORKTREES_STAY" = 1 ]; then
     result kept out-of-scope "it would be a candidate, and the request leaves worktrees out"
   fi
   W_CLASS[i]=$R_CLASS W_CODE[i]=$R_CODE W_NOTE[i]=$R_NOTE
@@ -507,11 +531,12 @@ done
 OPERATIONS='' KEPT='' PROTECTED='' UNKNOWN='' BRANCHES='' REFLOG=''
 DETAILS="input$TAB$GIVEN branches given on standard input, scope $SCOPE$NL"
 for i in $(printf '%s' "$ORDER" | sort -n | cut -d' ' -f2); do
-  ids=$(
-    G --git-dir="${W_ADMIN[$i]}" reflog show --format=%H HEAD
-    G --git-dir="${W_ADMIN[$i]}" rev-parse -q --verify ORIG_HEAD
-  )
-  only=$(unreached "$ids" "$SURVIVING" 2>/dev/null) || not_assessed "cannot compute the reflog-only set of ${W_PATH[$i]}"
+  a=${W_ADMIN[$i]}
+  if ! ids=$(G --git-dir="$a" reflog show --format=%H HEAD 2>/dev/null) ||
+    { [ -e "$a/ORIG_HEAD" ] && ! ids="$ids$NL$(G --git-dir="$a" rev-parse --verify ORIG_HEAD 2>/dev/null)"; } ||
+    ! only=$(unreached "$ids" "$SURVIVING" 2>/dev/null); then
+    not_assessed "cannot compute the reflog-only set of ${W_PATH[$i]}"
+  fi
   if [ "${W_EXISTS[$i]}" = 1 ]; then evidence=clean; else evidence=missing; fi
   if [ "$evidence" = clean ] && [ -z "$only" ]; then class=group; else class=named; fi
   OPERATIONS="$OPERATIONS${W_ID[$i]}$TAB""worktree$TAB$(cquote "${W_PATH[$i]}")$TAB${W_HEAD[$i]}$TAB$evidence$TAB""none$TAB$class$NL"
@@ -539,18 +564,19 @@ while IFS= read -r ref; do
       users="$users${users:+,}${W_ID[$i]}"
     else
       holders="$holders${holders:+, }$(cquote "${W_PATH[$i]}")"
-      [ "$i" != "$CURRENT" ] || state=protected
     fi
   done
+  ! has_line "$OWN" "$ref" || state=protected
   if [ -n "$holders" ]; then
     BRANCHES="$BRANCHES$ref$TAB$state$TAB$holders$NL"
-  elif [ "$SCOPE" = worktrees ]; then
+  elif [ "$BRANCHES_STAY" = 1 ]; then
     BRANCHES="$BRANCHES$ref$TAB""out-of-scope$TAB""none$NL"
   elif [ "$BLIND" = 1 ]; then
     BRANCHES="$BRANCHES$ref$TAB""not-assessed$TAB""unreadable$NL"
   else
-    only=$(unreached "$(G reflog show --format=%H "$ref")" "$SURVIVING" 2>/dev/null) ||
+    if ! ids=$(G reflog show --format=%H "$ref" 2>/dev/null) || ! only=$(unreached "$ids" "$SURVIVING" 2>/dev/null); then
       not_assessed "cannot compute the reflog-only set of $ref"
+    fi
     BRANCHES="$BRANCHES$ref$TAB""candidate$TAB${users:-none}$NL"
     [ -z "$only" ] || REFLOG="$REFLOG$(printf '%s\n' "$only" | sort | labelled "$ref")$NL"
   fi

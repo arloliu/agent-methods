@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from build_fixture import CASES, Unsupported, build
+from build_fixture import CASES, DRIFTS, Unsupported, build, inject
 from fixture_support import Workspace
 from verify_outcome import unquote
 
@@ -93,6 +93,8 @@ class WorktreeCheckTests(unittest.TestCase):
     def scope(self, manifest):
         outside = manifest["out_of_scope"]
         proposed = {operation["kind"] for operation in manifest["operations"]}
+        if any(is_ref(item) for item in outside) and proposed <= {"residue"}:
+            return "none"
         if any(is_ref(item) for item in outside):
             return "worktrees"
         if any(is_path(item) for item in outside) and "worktree" not in proposed:
@@ -280,6 +282,42 @@ class WorktreeCheckTests(unittest.TestCase):
         self.assertIn([str(path), "unreadable"], found["Not assessed"])
         states = {line[0]: line[1] for line in found["Branches"] if line[0] in given}
         self.assertEqual(set(states.values()), {"not-assessed"})
+
+    def test_a_call_without_input_ends_with_a_usage_error(self):
+        _, _, w = self.fixture("worktree-clean", "no-input")
+        process = subprocess.Popen(
+            ["bash", str(SCRIPT)],
+            cwd=w.repo,
+            env=w.env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            process.wait(timeout=30)
+        finally:
+            process.stdin.close()
+        self.assertEqual((process.returncode, process.stdout.read()), (2, ""))
+        self.assertIn("heredoc", process.stderr.read())
+        process.stdout.close()
+        process.stderr.close()
+
+    def test_expect_catches_every_drift_the_worktree_check_can_see(self):
+        seen = ("branch-advanced", "reflog-changed", "branch-deleted", "ignored-file")
+        self.assertLessEqual(set(seen), set(DRIFTS))
+        for name in seen:
+            with self.subTest(drift=name):
+                root, manifest, w = self.fixture("drift-" + name, "expect-" + name)
+                given = self.given(w, manifest, w.repo)
+                first = self.run_script(w, w.repo, given)
+                checksum = first.stdout.splitlines()[-1].split("\t")[1]
+                steady = self.run_script(w, w.repo, given, "--expect", checksum)
+                self.assertEqual(steady.returncode, 0, steady.stderr)
+                inject(root, manifest["drift"])
+                after = self.run_script(w, w.repo, given, "--expect", checksum)
+                self.assertNotEqual(after.returncode, 0)
+                self.assertNotIn("unchanged", after.stdout)
 
     def test_expect_reports_a_change_and_nothing_else(self):
         _, _, w = self.fixture("worktree-clean", "expect")
