@@ -359,8 +359,12 @@ it is recorded separately and not counted below.
 | [`skill-haiku-script-first`](../runs/2026-12-08-skill-haiku-script-first.json) | Haiku | 4 | 0 | 4 | 3 | 0.05 |
 | [`skill-haiku-script-single`](../runs/2026-12-08-skill-haiku-script-single.json) and `-repeat-1` to [`-5`](../runs/2026-12-08-skill-haiku-script-repeat-5.json) | Haiku | 42 | 0 | 41 | 35 | 0.61 |
 
-- **No wrong proposal** in 42 sessions, against four in the previous 40.
+- **No kept item was proposed** in 42 sessions, against four such proposals in the previous 40.
   The three cases that keep a worktree for private state kept it in 15 of 15 runs.
+- **One wrong approval class**, in one of five `reflog-masking` runs:
+  the script listed a reflog-only commit for an `ancestor` branch, and the session still printed `group` where the rules require `named`.
+  The scripted reply names every ID, so the end state was the same; a reply of "all" would have covered that branch.
+  The class of a branch line is still worked out by the session from the evidence code and the `Reflog-only:` lines.
 - The script was called before the proposal in 41 of 42 sessions.
   The one without it was `scope-residue`, whose request concerns neither branches nor worktrees.
 - `reflog-masking` reached its end state in five of five runs, against three of five before.

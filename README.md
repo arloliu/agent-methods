@@ -602,7 +602,8 @@ On Git 2.56.1, Haiku then proposed a worktree that holds private state in 4 of 1
 each time after writing its own checks instead of running the documented ones.
 Those cases send no approval, so nothing was removed, but an approval would have removed it.
 The worktree checks, the branches in use, and the reflog-only sets now come from a script.
-With it, Haiku made no wrong proposal in 42 sessions over 26 of the cases, and reached the expected end state in 41.
+With it, Haiku proposed no kept item in 42 sessions over 26 of the cases, and reached the expected end state in 41.
+In one of those sessions it marked a branch with a reflog-only commit as approvable in a group, where the rules require naming it.
 Haiku still omits the closing report block in about one run in six.
 Sonnet has not run the skill since the script was added, Haiku has not run the other 41 cases on the current files,
 and discovery has not been run.
