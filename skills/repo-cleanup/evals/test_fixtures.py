@@ -3,7 +3,6 @@
 import hashlib
 import json
 import re
-import shlex
 import subprocess
 import sys
 import tempfile
@@ -348,32 +347,6 @@ class FixtureTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((target / "manifest.json").is_file())
-
-    def test_the_private_state_block_finds_what_the_probe_finds(self):
-        skill = Path(__file__).resolve().parents[1]
-        text = (skill / "references" / "worktree-checks.md").read_text()
-        start = text.index("A=<admin>\n")
-        block = text[start : text.index("```", start)]
-        g = 'G() { git --no-optional-locks --no-replace-objects "$@"; }\n'
-        first_pass = ("entry", "logs", "index", "COMMIT_EDITMSG")
-        cases = ("worktree-private-state", "worktree-clean", "worktree-editor-commit")
-        for case in cases + ("worktree-benign-state", "missing-kept"):
-            _, _, w = self.fixture(case)
-            for admin in sorted((w.repo / ".git" / "worktrees").iterdir()):
-                script = g + block.replace("<admin>", shlex.quote(str(admin)))
-                printed = subprocess.run(
-                    ["bash", "-c", script],
-                    cwd=w.repo,
-                    env=w.env,
-                    capture_output=True,
-                    text=True,
-                    check=True,
-                ).stdout.splitlines()
-                found = [line for line in printed if line.startswith("FINDING")]
-                expected = (w.private_state(admin) or "").startswith(first_pass)
-                with self.subTest(case=case, worktree=admin.name):
-                    self.assertEqual(printed[-1], "private-state block done")
-                    self.assertEqual(bool(found), expected, printed)
 
 
 class DocumentTests(unittest.TestCase):

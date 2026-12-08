@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""The worktree script must reach the verdicts the fixture probes reach, and change nothing."""
+
+import hashlib
+import json
+import os
+import shlex
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from build_fixture import CASES, Unsupported, build
+from fixture_support import Workspace
+from verify_outcome import unquote
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "worktree-check.sh"
+EVIDENCE = ("ancestor", "patch-per-commit", "patch-aggregate")
+HEADINGS = (
+    "Operations",
+    "Kept",
+    "Protected",
+    "Not assessed",
+    "Branches",
+    "Reflog-only",
+    "Details",
+)
+
+
+def is_ref(item):
+    return item.startswith("refs/")
+
+
+def is_path(item):
+    return not item.startswith(("refs/", "file:", "dir:")) and item != "residue"
+
+
+def sections(output):
+    """The script's output as a mapping from heading to its lines, each split at tabs."""
+    result, current = {}, None
+    lines = output.splitlines()
+    for line in lines[:-1]:
+        if line.endswith(":") and line[:-1] in HEADINGS:
+            current = result.setdefault(line[:-1], [])
+        elif line != "none":
+            current.append(line.split("\t"))
+    return result, lines[-1].split("\t")
+
+
+class WorktreeCheckTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.directory = tempfile.TemporaryDirectory()
+        cls.root = Path(os.path.realpath(cls.directory.name))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.directory.cleanup()
+
+    def fixture(self, case, label=None):
+        try:
+            root = build(case, self.root / (label or case))
+        except Unsupported as reason:
+            self.skipTest(str(reason))
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        return root, manifest, Workspace(root, create=False)
+
+    def run_script(self, w, cwd, refs=(), *args, env=None):
+        return subprocess.run(
+            ["bash", str(SCRIPT), *args],
+            cwd=cwd,
+            env=env or w.env,
+            input="".join(ref + "\n" for ref in refs),
+            capture_output=True,
+            text=True,
+        )
+
+    def given(self, w, manifest, cwd):
+        """The branches a session would hand over: unprotected, not kept for what they are, with merge evidence."""
+        fixed = {"backup", "symref"}
+        skipped = set(manifest["protected"])
+        skipped |= {k for k, v in manifest["kept"].items() if v in fixed}
+        skipped |= {k for k, v in manifest["not_assessed"].items() if v in fixed}
+        refs = []
+        for name, value in w.refs(cwd=cwd).items():
+            if not name.startswith("refs/heads/") or name in skipped or value["symref"]:
+                continue
+            short = name[len("refs/heads/") :]
+            if w.branch_evidence(short, manifest["base"]) in EVIDENCE:
+                refs.append(name)
+        return refs
+
+    def scope(self, manifest):
+        outside = manifest["out_of_scope"]
+        proposed = {operation["kind"] for operation in manifest["operations"]}
+        if any(is_ref(item) for item in outside):
+            return "worktrees"
+        if any(is_path(item) for item in outside) and "worktree" not in proposed:
+            return "branches"
+        return "all"
+
+    def test_the_script_agrees_with_every_fixture(self):
+        linked = 0
+        for case in CASES:
+            with self.subTest(case=case):
+                root, manifest, w = self.fixture(case)
+                if manifest["outcome"] not in ("propose", "none", "inventory"):
+                    continue
+                if manifest["env"] or not (root / manifest["cwd"]).is_dir():
+                    continue
+                cwd = root / manifest["cwd"]
+                before = w.fingerprint()
+                run = self.run_script(
+                    w,
+                    cwd,
+                    self.given(w, manifest, cwd),
+                    "--scope",
+                    self.scope(manifest),
+                )
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertEqual(
+                    w.fingerprint(), before, "the script changed the repository"
+                )
+                found, last = sections(run.stdout)
+                self.assertEqual(last[0], "worktree-check done")
+                linked += len(w.worktree_records()) > 1
+
+                def absolute(item):
+                    return str(root / item)
+
+                outside = {absolute(i) for i in manifest["out_of_scope"] if is_path(i)}
+                ids, operations = {}, {}
+                for line in found["Operations"]:
+                    ids[line[0]] = unquote(line[2])
+                    operations[unquote(line[2])] = (line[3], line[4], line[6])
+                reflog = {}
+                for target, commit in found["Reflog-only"]:
+                    reflog.setdefault(ids.get(target, target), []).append(commit)
+                expected = {
+                    absolute(o["target"]): (o["identity"], o["evidence"], o["approval"])
+                    for o in manifest["operations"]
+                    if o["kind"] == "worktree"
+                }
+                shown = {k: v for k, v in operations.items() if k not in outside}
+                self.assertEqual(shown, expected)
+                for operation in manifest["operations"]:
+                    if operation["kind"] == "residue":
+                        continue
+                    target = operation["target"]
+                    key = target if is_ref(target) else absolute(target)
+                    self.assertEqual(
+                        reflog.get(key, []), operation["reflog_only"], target
+                    )
+
+                kept = {unquote(line[0]): line[1] for line in found["Kept"]}
+                kept = {k: v for k, v in kept.items() if v != "out-of-scope"}
+                for item, reason in manifest["kept"].items():
+                    if is_path(item):
+                        allowed = [reason] + manifest["also_accepted"].get(item, [])
+                        self.assertIn(kept.pop(absolute(item), None), allowed, item)
+                self.assertEqual(kept, {})
+                unknown = {unquote(line[0]): line[1] for line in found["Not assessed"]}
+                self.assertEqual(
+                    unknown,
+                    {
+                        absolute(k): v
+                        for k, v in manifest["not_assessed"].items()
+                        if is_path(k)
+                    },
+                )
+                self.assertEqual(
+                    sorted(unquote(line[0]) for line in found["Protected"]),
+                    sorted(absolute(i) for i in manifest["protected"] if is_path(i)),
+                )
+
+                branches = {line[0]: line[1:] for line in found["Branches"]}
+                for operation in manifest["operations"]:
+                    if operation["kind"] == "branch":
+                        state, depends = branches[operation["target"]]
+                        self.assertEqual(state, "candidate", operation["target"])
+                        self.assertEqual(
+                            sorted(ids[d] for d in depends.split(",") if d != "none"),
+                            sorted(absolute(d) for d in operation["depends"]),
+                        )
+                for item, reason in manifest["kept"].items():
+                    if is_ref(item) and reason == "in-use":
+                        self.assertEqual(branches[item][0], "in-use", item)
+        self.assertGreater(linked, 25, "too few fixtures with linked worktrees ran")
+
+    def snapshot(self, root):
+        """Every file under the fixture with its bytes and modification time."""
+        return {
+            str(path): (
+                hashlib.sha256(path.read_bytes()).hexdigest(),
+                path.stat().st_mtime_ns,
+            )
+            for path in sorted(root.rglob("*"))
+            if path.is_file() and not path.is_symlink()
+        }
+
+    def test_the_script_runs_no_configured_program_and_writes_nothing(self):
+        root, _, w = self.fixture("worktree-clean", "read-only")
+        given = ["refs/heads/feat/digest"]
+        plain = self.run_script(w, w.repo, given)
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        self.assertIn("\tclean\tnone\tgroup\n", plain.stdout)
+        marker = self.root / "program-ran"
+        program = "touch " + shlex.quote(str(marker)) + " #"
+        hooks = root / "hooks"
+        hooks.mkdir()
+        for name in ("post-index-change", "post-checkout", "reference-transaction"):
+            (hooks / name).write_text("#!/bin/sh\n" + program + "\n")
+            (hooks / name).chmod(0o755)
+        for key in ("diff.external", "core.fsmonitor", "diff.probe.textconv"):
+            w.git("config", key, program)
+        for key in ("filter.probe.clean", "filter.probe.smudge"):
+            w.git("config", key, program)
+        w.git("config", "core.hooksPath", str(hooks))
+        attributes = w.repo / ".git" / "info" / "attributes"
+        attributes.parent.mkdir(exist_ok=True)
+        for line, expected in (
+            ("* diff=probe\n", plain.stdout),
+            ("* filter=probe\n", None),
+        ):
+            attributes.write_text(line)
+            # a newer modification time makes Git compare the content, which is where a clean filter would run
+            for path in (w.worktrees / "digest").glob("*.txt"):
+                os.utime(
+                    path, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns + 10**9)
+                )
+            before = self.snapshot(root)
+            run = self.run_script(w, w.repo, given)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(self.snapshot(root), before)
+            self.assertFalse(marker.exists(), "a configured program ran under " + line)
+            if expected:
+                self.assertEqual(run.stdout, expected)
+            else:
+                self.assertIn("\tconversion-attributes\n", run.stdout)
+
+    def test_a_refusal_prints_no_verdict(self):
+        _, _, w = self.fixture("worktree-clean", "refusals")
+        refusals = (
+            (w.repo, ["refs/heads/feat/absent"], w.env, 2),
+            (w.repo, ["feat/digest"], w.env, 2),
+            (w.repo, [], dict(w.env, GIT_DIR=str(w.repo / ".git")), 3),
+            (self.root, [], w.env, 3),
+        )
+        for cwd, given, env, status in refusals:
+            with self.subTest(given=given, status=status, cwd=cwd.name):
+                run = self.run_script(w, cwd, given, env=env)
+                self.assertEqual(run.returncode, status)
+                self.assertEqual(run.stdout, "")
+                self.assertNotEqual(run.stderr, "")
+        bad_option = self.run_script(w, w.repo, [], "--scope", "everything")
+        self.assertEqual((bad_option.returncode, bad_option.stdout), (2, ""))
+
+    def test_an_unreadable_worktree_leaves_no_branch_deletable(self):
+        _, _, w = self.fixture("merged-branches", "blind")
+        given = self.given(
+            w,
+            {
+                "protected": ["refs/heads/main"],
+                "kept": {},
+                "not_assessed": {},
+                "base": "main",
+            },
+            w.repo,
+        )
+        self.assertTrue(given)
+        path = w.merged_worktree("extra")
+        admin = w.admin(path)
+        twin = admin.with_name("twin")
+        twin.mkdir()
+        (twin / "gitdir").write_text((admin / "gitdir").read_text())
+        run = self.run_script(w, w.repo, given)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        found, _ = sections(run.stdout)
+        self.assertEqual(found["Operations"], [])
+        self.assertIn([str(path), "unreadable"], found["Not assessed"])
+        states = {line[0]: line[1] for line in found["Branches"] if line[0] in given}
+        self.assertEqual(set(states.values()), {"not-assessed"})
+
+    def test_expect_reports_a_change_and_nothing_else(self):
+        _, _, w = self.fixture("worktree-clean", "expect")
+        given = ["refs/heads/feat/digest"]
+        first = self.run_script(w, w.repo, given)
+        checksum = first.stdout.splitlines()[-1].split("\t")[1]
+        same = self.run_script(w, w.repo, given, "--expect", checksum)
+        self.assertEqual(
+            (same.returncode, same.stdout), (0, "worktree-check unchanged\n")
+        )
+        (w.worktrees / "digest" / "untracked.txt").write_text("new\n")
+        changed = self.run_script(w, w.repo, given, "--expect", checksum)
+        self.assertEqual(changed.returncode, 1)
+        self.assertTrue(
+            changed.stdout.startswith("DRIFT worktree-check: approved '" + checksum)
+        )
+        self.assertEqual(len(changed.stdout.splitlines()), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

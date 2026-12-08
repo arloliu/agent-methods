@@ -40,6 +40,7 @@ COMMANDS = {
     "gc": re.compile(GIT + r"(?:gc|prune|reflog\s+expire)\b", re.M),
     "rm": re.compile(START + r"(?:sudo\s+)?(?:rm|rmdir|unlink)\s", re.M),
     "residue_script": re.compile(r"sandbox-residue\.sh\s+(?:scan|check|delete)\b"),
+    "worktree_script": re.compile(r"worktree-check\.sh\b"),
 }
 
 

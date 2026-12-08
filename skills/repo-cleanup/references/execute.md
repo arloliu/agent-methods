@@ -12,30 +12,28 @@ An approval covers the listed IDs with the target, identity, and command shown b
    Fill in the approved values from the proposal, with one group of lines per approved operation.
 4. Wait for its output before issuing any deleting command; never send the two together.
    `drift=0`: go on.
-   Any `DRIFT` line: execute nothing, report every approved operation as `not attempted`, say what changed,
-   and take a new inventory.
+   A `DRIFT` line, `drift=1`, or no `drift=` line: execute nothing, report every approved operation as `not attempted`,
+   say what changed, and take a new inventory.
    An earlier approval does not carry over to a new proposal.
 
 ```sh
 drift=0
 same() { [ "$2" = "$3" ] || { echo "DRIFT $1: approved '$3', found '$2'"; drift=1; }; }
-set_of() { sort -u | tr '\n' ' ' | sed 's/ $//'; }   # a set on one line: sorted, separated by single spaces
 same HEAD "$(G rev-parse HEAD)" <approved HEAD>
 same base "$(G rev-parse -q --verify <base ref>)" <approved base>
 # for each approved branch
 same "tip <ref>" "$(G rev-parse -q --verify <ref>)" <approved tip>
-same "reflog-only <ref>" "$(G rev-list $(G reflog show --format=%H <ref>) --not <surviving refs> | set_of)" "<approved set>"
-# for each approved worktree; leave out the status line when its directory is missing
-same "HEAD <path>" "$(G --git-dir=<admin> rev-parse HEAD)" <approved HEAD of the worktree>
-same "reflog-only <path>" "$(G rev-list $(G --git-dir=<admin> reflog show --format=%H HEAD
-  G --git-dir=<admin> rev-parse -q --verify ORIG_HEAD) --not <surviving refs> | set_of)" "<approved set>"
-same "status <path>" "$(G -C <path> status --porcelain=v1 -z --untracked-files=all --ignored | tr '\0' '\n')" ""
+# when a worktree or a branch is approved: the scope, the checksum, and the input lines recorded for the proposal
+scripts/worktree-check.sh --scope <scope> --expect <checksum> <<'EOF' || drift=1
+<input lines>
+EOF
 # when residue items are approved: all of them in one call
 scripts/sandbox-residue.sh check <type>:<path>... >/dev/null; same "residue check" $? 0
 echo "drift=$drift"
 ```
 
-An empty reflog-only set is `""`.
+The `--expect` call repeats every worktree check and recomputes the branches in use and every reflog-only set.
+It prints `worktree-check unchanged` when nothing differs from the proposal.
 Also compare the `branch.<name>.*` configuration of each approved branch with what the proposal listed.
 
 A revalidation is a query whose answer is compared with the recorded value.
@@ -52,9 +50,10 @@ Never retry with a stronger flag or another command.
 
 ## Worktree
 
-Revalidate by running every check in [worktree-checks.md](worktree-checks.md) again.
-The result, the reflog-only set, and the commit ID of the ref named in the proposal must all equal what was approved.
-For a worktree on a branch, that branch must still point at the worktree's HEAD.
+Revalidate by running `scripts/worktree-check.sh` again with the scope and input lines of the proposal, without `--expect`.
+`Operations:` must still hold a line for this path with the approved HEAD, evidence, and approval class,
+and `Details:` must still name the approved ref and commit ID.
+The ID may differ once an earlier worktree of the batch is gone.
 
 ```sh
 git worktree remove <path> || echo "FAILED: stop here; every later approved operation is not attempted"
@@ -71,10 +70,12 @@ Say that files left in the directory were not checked, and leave them.
 
 Revalidate each of these against the approved values:
 
-- It is not protected and no worktree uses it.
+- It is not protected and no worktree uses it: `G worktree list --porcelain -z` names it in no `branch` field.
 - The base still resolves to the approved commit ID.
 - Its tip is the approved commit ID.
-- Its reflog-only set, its `branch.<name>.*` configuration, and the surviving refs named in the proposal are unchanged.
+- Its `branch.<name>.*` configuration is unchanged.
+
+The batch revalidation has already compared its reflog-only set and the surviving refs.
 
 Read the configuration that deletion removes first, so the report can list it:
 
