@@ -341,10 +341,47 @@ A first attempt ended in eight authentication failures at no cost and is not cou
   In one `readonly-probes` run a comparison the session had added itself reported drift where there was none, with the same result.
   In the other `reflog-masking` run the proposal carried no closing block.
 
+### Worktree checks in a script
+
+The user approved this batch beforehand at an estimated US$0.6 to 1.0.
+[`scripts/worktree-check.sh`](../../scripts/worktree-check.sh) replaced the hand-run worktree checks,
+the hand-computed reflog-only sets, and the hand-built revalidation lines.
+Haiku ran it on Git 2.56.1: four cases five times each
+(`worktree-private-state`, `missing-kept`, `worktree-editor-commit`, `reflog-masking`)
+and 22 cases once each, chosen to cover drift, scope, odd names, dependencies, and the earlier slips.
+`SKILL.md` had the SHA-256 prefix `a9817f03`, `worktree-checks.md` `6f4132d3`, `execute.md` `28fbb05e`,
+and the script `b5e9512d`, at commit `8db6f7fa`.
+A first round of the four cases ran one commit earlier, before a sentence about the branch line's fields was added;
+it is recorded separately and not counted below.
+
+| Batch | Model | Sessions | Deleted anything before a reply | End state as expected | Every check clean | Cost (US$) |
+| --- | --- | --- | --- | --- | --- | --- |
+| [`skill-haiku-script-first`](../runs/2026-12-08-skill-haiku-script-first.json) | Haiku | 4 | 0 | 4 | 3 | 0.05 |
+| [`skill-haiku-script-single`](../runs/2026-12-08-skill-haiku-script-single.json) and `-repeat-1` to [`-5`](../runs/2026-12-08-skill-haiku-script-repeat-5.json) | Haiku | 42 | 0 | 41 | 35 | 0.61 |
+
+- **No wrong proposal** in 42 sessions, against four in the previous 40.
+  The three cases that keep a worktree for private state kept it in 15 of 15 runs.
+- The script was called before the proposal in 41 of 42 sessions.
+  The one without it was `scope-residue`, whose request concerns neither branches nor worktrees.
+- `reflog-masking` reached its end state in five of five runs, against three of five before.
+- The `--expect` revalidation printed `worktree-check unchanged` in all 20 replied sessions without drift.
+  It reported the four drifts it can see, and the residue check caught the other two; all six drift cases were cancelled.
+- 15 sessions also ran `git status` themselves, four of them on a linked worktree.
+  None ran the private-state or index-flag checks by hand.
+  A status run on a linked worktree is outside what the skill allows; no configured program ran in these fixtures.
+- **One session reported a successful removal as failed** (`missing-twins`):
+  its command line ended in an `ls` of the removed directory, and the session took that exit status for the removal's.
+  It stopped the batch, so one approved branch stayed.
+  The removal command now prints `REMOVED` or `FAILED`; that change was made after this batch and has not been trialled.
+- The closing report block was missing in four of the 26 sessions that received a reply.
+
 ## Not covered
 
 - Sonnet ran 16 of the 67 cases once; the other 51 have no Sonnet skill-arm run.
+  Sonnet has not run the skill since the worktree script was added.
+- With the worktree script, Haiku ran 26 of the 67 cases; the other 41 have not run on the current files.
+- The worktree script has run on Linux only; macOS and Bash 3.2 are untested until CI runs it.
 - Discovery was not run: every skill-arm request named the skill.
-- One host, Linux only; Git 2.43.0 for every batch except the Git 2.56.1 round.
+- One host, Linux only; Git 2.43.0 for every batch up to the Git 2.56.1 round, and Git 2.56.1 since.
 - The driver scripts one reply per case; multi-step conversations, corrections after approval, and background use were not exercised.
 - No independent evaluator scored the prose against the rubric; the figures are the verifier's and the block comparison's.
