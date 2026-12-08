@@ -387,13 +387,15 @@ else
 fi
 
 # Read the input with a bounded wait, so that a call without a heredoc ends instead of blocking.
+# Bash before 4.0 reports a timeout like the end of input, so the wait is measured as well.
 CANDIDATES=
 while :; do
+  began=$SECONDS
   IFS= read -r -t 5 ref
   status=$?
   [ -z "$ref" ] || CANDIDATES="$CANDIDATES$ref$NL"
   [ "$status" -eq 0 ] && continue
-  [ "$status" -le 128 ] && break
+  [ "$status" -le 128 ] && [ $((SECONDS - began)) -lt 4 ] && break
   echo "no input arrived on standard input: give the branches in a heredoc, or an empty heredoc" >&2
   exit 2
 done
