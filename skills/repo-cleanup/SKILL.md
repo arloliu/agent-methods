@@ -176,6 +176,7 @@ A line under `Branches:` has one of these states:
 - `out-of-scope`: Kept, `out-of-scope`.
 - `not-assessed`: Not assessed, `unreadable`, because a worktree could not be read and its use of branches is unknown.
 
+In the closing block a branch line holds the ref and the reason code only; the third field belongs in the sentence.
 A branch marked Protected, backup, or symref in step 1 keeps that mark.
 When the request names single targets, every other operation is Kept, `out-of-scope`.
 A candidate that the user or this session's records say is in use by background work is Kept, `background-use`,
