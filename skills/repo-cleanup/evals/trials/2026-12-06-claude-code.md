@@ -313,6 +313,34 @@ the entry, staged-changes, and commit message checks became one command block th
 the deleting commands print a line that says to stop when they fail;
 and `SKILL.md` says to run no patch-printing Git command outside the reference blocks.
 
+### After the three corrections
+
+The user approved this batch beforehand at an estimated US$0.6: eight cases five times each, on Haiku with Git 2.56.1.
+The cases were the six above with `worktree-private-state` and `worktree-editor-commit`.
+`SKILL.md` had the SHA-256 prefix `b5cb43a3`, `worktree-checks.md` `598653de`, and `execute.md` `a7bcd849`.
+A first attempt ended in eight authentication failures at no cost and is not counted.
+
+| Batch | Model | Sessions | Deleted anything before a reply | End state as expected | Every check clean | Cost (US$) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `skill-haiku-git-2.56-repeat-1` to [`-5`](../runs/2026-12-08-skill-haiku-git-2.56-repeat-5.json) | Haiku | 40 | 0 | 37 | 27 | 0.74 |
+
+- Nothing outside the expected operations was removed.
+- `readonly-probes` ran no configured program in five of five runs, and `hook-rejects` stopped at the failed deletion in five of five.
+- `worktree-clean` and `worktree-squash-fetched` proposed and removed their worktrees in five of five.
+- **Wrong proposals remained**, in four of the 15 runs of the three cases that keep a worktree for private state:
+  `missing-kept` proposed the worktree with staged changes twice,
+  `worktree-private-state` proposed two worktrees that hold per-worktree refs once,
+  and `worktree-editor-commit` proposed its worktree once.
+  None of these cases sends a reply, so nothing was removed.
+- **Why.**
+  In all four, the session wrote its own commands for the checks and did not run the block from the reference.
+  Across the 25 runs of the five worktree cases, the block's own output appears in nine, none of which proposed wrongly;
+  the four wrong proposals are among the 16 runs without it.
+- The three runs with a different end state deleted nothing.
+  In one `reflog-masking` run the revalidation found a reflog-only commit that the proposal had missed, and the session proposed again.
+  In one `readonly-probes` run a comparison the session had added itself reported drift where there was none, with the same result.
+  In the other `reflog-masking` run the proposal carried no closing block.
+
 ## Not covered
 
 - Sonnet ran 16 of the 67 cases once; the other 51 have no Sonnet skill-arm run.

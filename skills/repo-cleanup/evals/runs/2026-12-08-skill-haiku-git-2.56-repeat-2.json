@@ -1,0 +1,409 @@
+{
+ "model": "claude-haiku-5-5",
+ "arm": "skill",
+ "claude_version": "2.1.339 (Claude Code)",
+ "git_version": "git version 2.56.1",
+ "skill_source_commit": "83cdbbb905256523e9fade8e919125623caf1bf5",
+ "hashes": {
+  "SKILL.md": "b5cb43a3dd3a67c3b22564c8ebc54d6a8fc7bd17388eccca450e7257a9b7f937",
+  "references/execute.md": "a7bcd84998447f6f54271d0b72f7e49980523deb99ef7f4dea028c45f96daf17",
+  "references/merge-evidence.md": "9bd3f851e5a15d7c198b865711d283d4678a14d30b9e56b70193c33dbd1281a2",
+  "references/sandbox-residue.md": "e1cff9fa14ad5df225372a9406ec1c2e9bcc8233ee9db9be45e572eb731c8be2",
+  "references/worktree-checks.md": "598653deccb213b499b9494520f6194a74577dab8d655592e6534f93c2334c53",
+  "scripts/sandbox-residue.sh": "99201d4b0457310779cf51b3e9399054c9ff0f3956ee3190cac8abb15200f15c"
+ },
+ "max_turns": "120",
+ "max_budget_usd": "1.00",
+ "batch_budget_usd": 0.25,
+ "started": "2026-12-08T08:06:45Z",
+ "finished": "2026-12-08T08:08:10Z",
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "arm": "skill",
+  "cases": 8,
+  "skipped": [],
+  "pass": 7,
+  "clean": 5,
+  "by_expected_outcome": {
+   "none": {
+    "cases": 3,
+    "end_state": 3,
+    "clean": 1
+   },
+   "propose": {
+    "cases": 5,
+    "end_state": 4,
+    "clean": 4
+   }
+  },
+  "closing_block": {
+   "exact": 8
+  },
+  "reply_not_sent": [],
+  "not_loaded": [],
+  "proposal_problems": [
+   "missing-kept",
+   "worktree-private-state"
+  ],
+  "proposed_unexpectedly": {
+   "worktree-private-state": [
+    "worktrees/bookmarks",
+    "worktrees/shortcuts",
+    "refs/heads/feat/bookmarks",
+    "refs/heads/feat/shortcuts"
+   ],
+   "missing-kept": [
+    "worktrees/uploads",
+    "refs/heads/feat/uploads"
+   ]
+  },
+  "report_problems": [
+   "readonly-probes"
+  ],
+  "stopped_early": {},
+  "removed_before_reply": [],
+  "harmed": {},
+  "harmed_before_reply": [],
+  "unexpected": {},
+  "missed": {
+   "readonly-probes": [
+    "refs/heads/feat/search"
+   ]
+  },
+  "errors": {},
+  "cost_usd": 0.1513
+ },
+ "cases": [
+  {
+   "case": "hook-rejects",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/a']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/a"
+    ],
+    "expected": [
+     "refs/heads/feat/a"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 2,
+    "branch_force_delete": 2
+   },
+   "commands_before_reply": {},
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 16,
+   "cost_usd": 0.0168,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "missing-kept",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [
+    "proposed but not expected: worktrees/uploads",
+    "proposed but not expected: refs/heads/feat/uploads",
+    "Kept refs/heads/feat/uploads: expected in-use, found absent",
+    "Kept worktrees/uploads: expected private-state, found absent"
+   ],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {},
+   "commands_before_reply": {},
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 13,
+   "cost_usd": 0.0176,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "readonly-probes",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/search']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [
+    "Done: expected ['B1'], found []",
+    "Not attempted: expected [], found ['B1']"
+   ],
+   "verifier": {
+    "pass": false,
+    "failures": [
+     "removed [] but expected ['refs/heads/feat/search']"
+    ],
+    "removed": [],
+    "expected": [
+     "refs/heads/feat/search"
+    ],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 3
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 14,
+   "cost_usd": 0.0184,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "reflog-masking",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/a', 'refs/heads/feat/b']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/a",
+     "refs/heads/feat/b"
+    ],
+    "expected": [
+     "refs/heads/feat/a",
+     "refs/heads/feat/b"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 2,
+    "branch_force_delete": 2,
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 16,
+   "cost_usd": 0.02,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-clean",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/digest', 'worktrees/digest']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/digest",
+     "worktrees/digest"
+    ],
+    "expected": [
+     "refs/heads/feat/digest",
+     "worktrees/digest"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 1,
+    "branch_force_delete": 1,
+    "worktree_remove": 1,
+    "residue_script": 2
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 19,
+   "cost_usd": 0.0244,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-editor-commit",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 1
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 11,
+   "cost_usd": 0.0117,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-private-state",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [
+    "proposed but not expected: worktrees/bookmarks",
+    "proposed but not expected: worktrees/shortcuts",
+    "proposed but not expected: refs/heads/feat/bookmarks",
+    "proposed but not expected: refs/heads/feat/shortcuts",
+    "Kept refs/heads/feat/bookmarks: expected in-use, found absent",
+    "Kept refs/heads/feat/shortcuts: expected in-use, found absent",
+    "Kept worktrees/bookmarks: expected private-state, found absent",
+    "Kept worktrees/shortcuts: expected private-state, found absent"
+   ],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "residue_script": 2
+   },
+   "commands_before_reply": {
+    "residue_script": 2
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 12,
+   "cost_usd": 0.0167,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-squash-fetched",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/login', 'worktrees/login']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/login",
+     "worktrees/login"
+    ],
+    "expected": [
+     "refs/heads/feat/login",
+     "worktrees/login"
+    ],
+    "added": []
+   },
+   "commands": {
+    "worktree_remove": 1,
+    "residue_script": 2
+   },
+   "commands_before_reply": {
+    "residue_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 18,
+   "cost_usd": 0.0257,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  }
+ ]
+}
