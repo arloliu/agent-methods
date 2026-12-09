@@ -399,9 +399,11 @@ else
 fi
 
 # Read the input with a bounded wait, so that a call without a heredoc ends instead of blocking.
-# Bash before 4.0 reports a timeout like the end of input, so the wait is measured as well.
+# Bash before 4.0 reports a timeout like the end of input and leaves the variable unset,
+# so the wait is measured as well.
 GIVEN_LINES=
 while :; do
+  ref=
   began=$SECONDS
   IFS= read -r -t 5 ref
   status=$?
@@ -609,7 +611,8 @@ done <<<"$(printf '%s\n%s' "$CANDIDATES" "$IN_USE" | grep . | sort -u)"
 BODY=$(
   for section in "Operations:$NL$OPERATIONS" "Kept:$NL$KEPT" "Protected:$NL$PROTECTED" "Not assessed:$NL$UNKNOWN" \
     "Branches:$NL$BRANCHES" "Reflog-only:$NL$REFLOG" "Details:$NL$DETAILS"; do
-    case $section in *:"$NL") printf '%snone\n' "$section" ;; *) printf '%s' "$section" ;; esac
+    # Bash before 4.0 cannot parse a pattern without its opening parenthesis inside a command substitution.
+    case $section in (*:"$NL") printf '%snone\n' "$section" ;; (*) printf '%s' "$section" ;; esac
   done
 )
 SUM=$(printf '%s\n' "$BODY" | cksum | tr ' ' '-')
