@@ -107,6 +107,8 @@ For a branch it is every commit that only the branch's reflog can still reach.
 Commits from an amend or a rebase usually land here; so can work that was reset away.
 A non-empty set does not make the item Kept, but the proposal lists every commit ID in it
 and the operation needs approval by name.
+The script sets the approval class on each operation line: `group` only for a `clean` worktree
+or an `ancestor` branch whose set is empty, and `named` for everything else.
 
 ## What removal does not preserve
 

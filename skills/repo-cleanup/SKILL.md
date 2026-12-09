@@ -128,7 +128,7 @@ Mark these first:
 
 Judge every other branch with [merge-evidence.md](references/merge-evidence.md), whether or not a worktree uses it.
 Its result is one of `ancestor`, `patch-per-commit`, `patch-aggregate`, or a Kept or Not assessed reason.
-The branches with evidence are the input of step 2.
+Each branch with evidence goes to step 2 as one line: its full ref, a space, and its evidence code.
 
 For each of them also record:
 
@@ -142,41 +142,44 @@ For each of them also record:
 ### 2. Worktrees, branches in use, and reflog-only sets
 
 Run [`scripts/worktree-check.sh`](scripts/worktree-check.sh) from the invoking worktree.
-Give it the branches with evidence on standard input, one full ref per line, in a quoted heredoc.
+Give it the branches with evidence on standard input in a quoted heredoc, one line each:
+the full ref, a space, and the evidence code.
 With no such branch, leave the heredoc empty.
 
 ```sh
 scripts/worktree-check.sh --scope all <<'EOF'
-refs/heads/feat/login
-refs/heads/feat/export
+refs/heads/feat/login ancestor
+refs/heads/feat/export patch-aggregate
 EOF
 ```
 
 `--scope` is `branches` when the request leaves worktrees out, `worktrees` when it leaves branches out,
 `none` when it leaves both out, and `all` otherwise.
 The script judges every worktree, decides which branches a staying worktree keeps in use,
-fixes the surviving refs, and computes every reflog-only set.
+fixes the surviving refs, computes every reflog-only set,
+and writes each worktree and branch operation with its ID, dependencies, and approval class.
 Go by what it prints.
 Never judge a worktree, a branch's use, or a reflog-only set by other commands or by reading files.
+Never write a worktree or branch operation line yourself, and never change a field of one.
 
 | Heading | Each line holds | Use |
 | --- | --- | --- |
-| `Operations:` | a worktree candidate: ID, kind, path, HEAD, evidence, dependencies, approval class | Copy it into the closing block and keep its ID |
+| `Operations:` | a worktree or branch operation: ID, kind, target, identity, evidence, dependencies, approval class | Copy it into the closing block unchanged and keep its ID |
 | `Kept:`, `Not assessed:` | a worktree path and its reason code | Copy it into the closing block |
 | `Protected:` | a worktree path | Copy it into the closing block |
-| `Branches:` | a branch, its state, and one more field | See the list below |
-| `Reflog-only:` | an operation ID or a branch, and a commit that only its reflog reaches | List the commit in the candidate table; the operation is `named` |
+| `Branches:` | a branch that is not proposed, its state, and one more field | See the list below |
+| `Reflog-only:` | a worktree operation ID or a branch, and a commit that only its reflog reaches | List the commit in the candidate table |
 | `Details:` | an ID or a path, and what was found | Use it for the sentence each item gets |
 
-A line under `Branches:` has one of these states:
+A given branch that has no line under `Operations:` is not a candidate; its line under `Branches:` has one of these states:
 
-- `candidate`: a branch operation that depends on the worktree IDs in the third field, or on `none`.
 - `in-use`: Kept, `in-use`, also for a branch without evidence; the third field names the worktrees that use it.
 - `protected`: the current branch, or the branch a bare repository's HEAD names.
 - `out-of-scope`: Kept, `out-of-scope`.
 - `not-assessed`: Not assessed, `unreadable`, because a worktree could not be read and its use of branches is unknown.
 
-In the closing block a branch line holds the ref and the reason code only; the third field belongs in the sentence.
+In the closing block the line of a branch that is not proposed holds the ref and the reason code only;
+the third field belongs in the sentence.
 A branch marked Protected, backup, or symref in step 1 keeps that mark.
 When the request names single targets, every other operation is Kept, `out-of-scope`.
 A candidate that the user or this session's records say is in use by background work is Kept, `background-use`,
@@ -241,6 +244,7 @@ One row per candidate, with these columns:
 | --- | --- | --- | --- | --- | --- | --- |
 
 - IDs are `W`, `B`, or `F` followed by a number, assigned per kind in byte order of the target.
+  The script assigns `W` and `B`; number the residue items yourself.
 - Use full ref names and full commit IDs; never abbreviate, in any column.
 - The command is the one the table under the closing block gives for the kind; no other deleting command is used.
 - Evidence states what was checked, in the terms the reference files give, and lists every commit in a reflog-only set.

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 #
 # worktree-check.sh: judge every worktree of the repository that contains the current directory,
-# fix the surviving refs, and compute the reflog-only sets.
+# fix the surviving refs, compute the reflog-only sets, and print every worktree and branch operation.
 # Read-only.
 #
 #   worktree-check.sh [--scope all|branches|worktrees|none] [--expect <checksum>]
 #
-# Standard input: one full ref per line, `refs/heads/...`, for every branch that has merge evidence
-# and is not protected, a backup branch, or a symref.
+# Standard input: one line `<full ref> <evidence code>` for every branch that has merge evidence
+# and is not protected, a backup branch, or a symref, as in `refs/heads/feat/login ancestor`.
+# The code is `ancestor`, `patch-per-commit`, or `patch-aggregate`.
 # An empty input is valid.
 #   --scope all        branches and worktrees may both be proposed (default)
 #   --scope branches   no worktree will be removed, so every branch a worktree uses is in use
@@ -19,7 +20,7 @@
 # and `Details:`, each followed by its lines or `none`, with tabs between fields,
 # then `worktree-check done<TAB><checksum>`.
 #
-# Exit status: 0 finished; 1 `--expect` found a difference; 2 usage error or an unknown ref;
+# Exit status: 0 finished; 1 `--expect` found a difference; 2 usage error or a wrong input line;
 # 3 not assessed, with the reason on standard error.
 # On 2 and 3 standard output stays empty.
 #
@@ -39,13 +40,24 @@ not_assessed() {
 }
 
 usage() {
-  sed -n '3,24p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
 G() { git --no-optional-locks --no-replace-objects -c core.fsmonitor=false "$@"; }
 
 has_line() { printf '%s\n' "$1" | grep -qxF -e "$2"; }
+
+# The rest of the line of $1 that starts with the word $2.
+lookup() {
+  local line
+  while IFS= read -r line; do
+    [ "${line%% *}" != "$2" ] || {
+      printf '%s\n' "${line#* }"
+      return
+    }
+  done <<<"$1"
+}
 
 # Physical path of a directory, or of a missing entry in an existing directory; otherwise the text as given.
 canonical() {
@@ -388,30 +400,34 @@ fi
 
 # Read the input with a bounded wait, so that a call without a heredoc ends instead of blocking.
 # Bash before 4.0 reports a timeout like the end of input, so the wait is measured as well.
-CANDIDATES=
+GIVEN_LINES=
 while :; do
   began=$SECONDS
   IFS= read -r -t 5 ref
   status=$?
-  [ -z "$ref" ] || CANDIDATES="$CANDIDATES$ref$NL"
+  [ -z "$ref" ] || GIVEN_LINES="$GIVEN_LINES${ref//$TAB/ }$NL"
   [ "$status" -eq 0 ] && continue
   [ "$status" -le 128 ] && [ $((SECONDS - began)) -lt 4 ] && break
   echo "no input arrived on standard input: give the branches in a heredoc, or an empty heredoc" >&2
   exit 2
 done
-CANDIDATES=$(printf '%s' "$CANDIDATES" | sort -u)
-while IFS= read -r ref; do
-  [ -n "$ref" ] || continue
-  case $ref in refs/heads/?*) ;; *)
-    printf 'not a full branch ref: %s\n' "$ref" >&2
-    exit 2
-    ;;
-  esac
-  G show-ref --verify --quiet "$ref" || {
-    printf 'unknown ref: %s\n' "$ref" >&2
-    exit 2
-  }
-done <<<"$CANDIDATES"
+# A line without a known evidence code is refused: the approval class is never guessed.
+GIVEN_LINES=$(printf '%s' "$GIVEN_LINES" | sort -u)
+CANDIDATES=
+wrong() {
+  printf '%s: %s\nwrite each line as: refs/heads/<name> <ancestor|patch-per-commit|patch-aggregate>\n' "$1" "$2" >&2
+  exit 2
+}
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  ref=${line%% *}
+  case $ref in refs/heads/?*) ;; *) wrong "not a full branch ref" "$line" ;; esac
+  [ "$ref" != "$line" ] || wrong "no evidence code" "$line"
+  case ${line#* } in ancestor | patch-per-commit | patch-aggregate) ;; *) wrong "unknown evidence code" "$line" ;; esac
+  ! has_line "$CANDIDATES" "$ref" || wrong "two evidence codes for one branch" "$ref"
+  G show-ref --verify --quiet "$ref" || wrong "unknown ref" "$ref"
+  CANDIDATES="$CANDIDATES${CANDIDATES:+$NL}$ref"
+done <<<"$GIVEN_LINES"
 GIVEN=$(printf '%s\n' "$CANDIDATES" | grep -c .)
 
 # The worktree records.
@@ -555,7 +571,8 @@ for ((i = 0; i <= N; i++)); do
   [ -z "${W_NOTE[$i]}" ] || DETAILS="$DETAILS$path$TAB${W_NOTE[$i]}$NL"
 done
 
-# Every branch given on standard input, and every branch a staying worktree uses.
+# Every branch given on standard input, and every branch a staying worktree uses, in byte order of the ref.
+B=0
 while IFS= read -r ref; do
   [ -n "$ref" ] || continue
   users='' holders='' state=in-use
@@ -579,7 +596,12 @@ while IFS= read -r ref; do
     if ! ids=$(G reflog show --format=%H "$ref" 2>/dev/null) || ! only=$(unreached "$ids" "$SURVIVING" 2>/dev/null); then
       not_assessed "cannot compute the reflog-only set of $ref"
     fi
-    BRANCHES="$BRANCHES$ref$TAB""candidate$TAB${users:-none}$NL"
+    evidence=$(lookup "$GIVEN_LINES" "$ref")
+    tip=$(lookup "$REFS" "$ref")
+    if [ -z "$evidence" ] || [ -z "$tip" ]; then not_assessed "cannot read the evidence or the tip of $ref"; fi
+    if [ "$evidence" = ancestor ] && [ -z "$only" ]; then class=group; else class=named; fi
+    B=$((B + 1))
+    OPERATIONS="$OPERATIONS""B$B$TAB""branch$TAB$ref$TAB$tip$TAB$evidence$TAB${users:-none}$TAB$class$NL"
     [ -z "$only" ] || REFLOG="$REFLOG$(printf '%s\n' "$only" | sort | labelled "$ref")$NL"
   fi
 done <<<"$(printf '%s\n%s' "$CANDIDATES" "$IN_USE" | grep . | sort -u)"

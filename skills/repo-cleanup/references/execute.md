@@ -78,7 +78,9 @@ Revalidate each of these against the approved values:
 - Its reflog-only set is unchanged:
   run `scripts/worktree-check.sh` again with the scope of the proposal and the input lines minus the branches already deleted,
   without `--expect`.
-  `Branches:` must still show it as `candidate`, and `Reflog-only:` must list the same commits for it as the proposal did.
+  `Operations:` must still hold a line for this ref with the approved tip, evidence, and approval class,
+  and `Reflog-only:` must list the same commits for it as the proposal did.
+  The ID may differ once an earlier operation of the batch is done.
 
 Read the configuration that deletion removes first, so the report can list it:
 

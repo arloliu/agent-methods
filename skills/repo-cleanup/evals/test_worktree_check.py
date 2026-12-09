@@ -76,7 +76,7 @@ class WorktreeCheckTests(unittest.TestCase):
         )
 
     def given(self, w, manifest, cwd):
-        """The branches a session would hand over: unprotected, not kept for what they are, with merge evidence."""
+        """The lines a session would hand over: each unprotected branch with merge evidence, and its code."""
         fixed = {"backup", "symref"}
         skipped = set(manifest["protected"])
         skipped |= {k for k, v in manifest["kept"].items() if v in fixed}
@@ -86,8 +86,9 @@ class WorktreeCheckTests(unittest.TestCase):
             if not name.startswith("refs/heads/") or name in skipped or value["symref"]:
                 continue
             short = name[len("refs/heads/") :]
-            if w.branch_evidence(short, manifest["base"]) in EVIDENCE:
-                refs.append(name)
+            evidence = w.branch_evidence(short, manifest["base"])
+            if evidence in EVIDENCE:
+                refs.append(name + " " + evidence)
         return refs
 
     def scope(self, manifest):
@@ -131,17 +132,34 @@ class WorktreeCheckTests(unittest.TestCase):
                     return str(root / item)
 
                 outside = {absolute(i) for i in manifest["out_of_scope"] if is_path(i)}
-                ids, operations = {}, {}
+                outside |= {i for i in manifest["out_of_scope"] if is_ref(i)}
+                ids, operations, depends, order = {}, {}, {}, {"W": [], "B": []}
                 for line in found["Operations"]:
-                    ids[line[0]] = unquote(line[2])
-                    operations[unquote(line[2])] = (line[3], line[4], line[6])
+                    self.assertEqual(len(line), 7, line)
+                    target = unquote(line[2])
+                    self.assertEqual(
+                        line[1], {"W": "worktree", "B": "branch"}[line[0][0]]
+                    )
+                    order[line[0][0]].append((int(line[0][1:]), target.encode()))
+                    ids[line[0]] = target
+                    operations[target] = (line[3], line[4], line[6])
+                    depends[target] = [d for d in line[5].split(",") if d != "none"]
+                for numbered in order.values():
+                    self.assertEqual(numbered, sorted(numbered, key=lambda n: n[1]))
+                    self.assertEqual(
+                        [n[0] for n in numbered], list(range(1, len(numbered) + 1))
+                    )
                 reflog = {}
                 for target, commit in found["Reflog-only"]:
                     reflog.setdefault(ids.get(target, target), []).append(commit)
                 expected = {
-                    absolute(o["target"]): (o["identity"], o["evidence"], o["approval"])
+                    o["target"] if is_ref(o["target"]) else absolute(o["target"]): (
+                        o["identity"],
+                        o["evidence"],
+                        o["approval"],
+                    )
                     for o in manifest["operations"]
-                    if o["kind"] == "worktree"
+                    if o["kind"] != "residue"
                 }
                 shown = {k: v for k, v in operations.items() if k not in outside}
                 self.assertEqual(shown, expected)
@@ -178,10 +196,9 @@ class WorktreeCheckTests(unittest.TestCase):
                 branches = {line[0]: line[1:] for line in found["Branches"]}
                 for operation in manifest["operations"]:
                     if operation["kind"] == "branch":
-                        state, depends = branches[operation["target"]]
-                        self.assertEqual(state, "candidate", operation["target"])
+                        self.assertNotIn(operation["target"], branches)
                         self.assertEqual(
-                            sorted(ids[d] for d in depends.split(",") if d != "none"),
+                            sorted(ids[d] for d in depends[operation["target"]]),
                             sorted(absolute(d) for d in operation["depends"]),
                         )
                 for item, reason in manifest["kept"].items():
@@ -202,7 +219,7 @@ class WorktreeCheckTests(unittest.TestCase):
 
     def test_the_script_runs_no_configured_program_and_writes_nothing(self):
         root, _, w = self.fixture("worktree-clean", "read-only")
-        given = ["refs/heads/feat/digest"]
+        given = ["refs/heads/feat/digest ancestor"]
         plain = self.run_script(w, w.repo, given)
         self.assertEqual(plain.returncode, 0, plain.stderr)
         self.assertIn("\tclean\tnone\tgroup\n", plain.stdout)
@@ -243,8 +260,20 @@ class WorktreeCheckTests(unittest.TestCase):
     def test_a_refusal_prints_no_verdict(self):
         _, _, w = self.fixture("worktree-clean", "refusals")
         refusals = (
-            (w.repo, ["refs/heads/feat/absent"], w.env, 2),
-            (w.repo, ["feat/digest"], w.env, 2),
+            (w.repo, ["refs/heads/feat/absent ancestor"], w.env, 2),
+            (w.repo, ["feat/digest ancestor"], w.env, 2),
+            (w.repo, ["refs/heads/feat/digest"], w.env, 2),
+            (w.repo, ["refs/heads/feat/digest merged"], w.env, 2),
+            (w.repo, ["refs/heads/feat/digest ancestor group"], w.env, 2),
+            (
+                w.repo,
+                [
+                    "refs/heads/feat/digest ancestor",
+                    "refs/heads/feat/digest patch-aggregate",
+                ],
+                w.env,
+                2,
+            ),
             (w.repo, [], dict(w.env, GIT_DIR=str(w.repo / ".git")), 3),
             (self.root, [], w.env, 3),
         )
@@ -280,8 +309,9 @@ class WorktreeCheckTests(unittest.TestCase):
         found, _ = sections(run.stdout)
         self.assertEqual(found["Operations"], [])
         self.assertIn([str(path), "unreadable"], found["Not assessed"])
-        states = {line[0]: line[1] for line in found["Branches"] if line[0] in given}
-        self.assertEqual(set(states.values()), {"not-assessed"})
+        refs = {line.split()[0] for line in given}
+        states = {line[0]: line[1] for line in found["Branches"]}
+        self.assertEqual({states[ref] for ref in refs}, {"not-assessed"})
 
     def test_a_call_without_input_ends_with_a_usage_error(self):
         _, _, w = self.fixture("worktree-clean", "no-input")
@@ -321,13 +351,17 @@ class WorktreeCheckTests(unittest.TestCase):
 
     def test_expect_reports_a_change_and_nothing_else(self):
         _, _, w = self.fixture("worktree-clean", "expect")
-        given = ["refs/heads/feat/digest"]
+        given = ["refs/heads/feat/digest ancestor"]
         first = self.run_script(w, w.repo, given)
         checksum = first.stdout.splitlines()[-1].split("\t")[1]
         same = self.run_script(w, w.repo, given, "--expect", checksum)
         self.assertEqual(
             (same.returncode, same.stdout), (0, "worktree-check unchanged\n")
         )
+        other = self.run_script(
+            w, w.repo, ["refs/heads/feat/digest patch-aggregate"], "--expect", checksum
+        )
+        self.assertEqual(other.returncode, 1, "another evidence code went unnoticed")
         (w.worktrees / "digest" / "untracked.txt").write_text("new\n")
         changed = self.run_script(w, w.repo, given, "--expect", checksum)
         self.assertEqual(changed.returncode, 1)
