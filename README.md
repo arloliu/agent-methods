@@ -603,10 +603,11 @@ each time after writing its own checks instead of running the documented ones.
 Those cases send no approval, so nothing was removed, but an approval would have removed it.
 The worktree checks, the branches in use, the reflog-only sets, and every worktree and branch operation line now come from a script.
 With it, on 2026-12-09, Haiku reached the expected end state in 66 of 67 cases and Sonnet in 16 of 16 selected cases;
-no session proposed a kept item or printed a wrong approval class.
+no session proposed a kept item, and all 12 sessions with a branch that needs approval by name printed that class.
 In single Haiku runs, one session chose between `main` and `master` without asking,
 one skipped the script in a repository without linked worktrees and left its operation list empty,
 and two repeated the script after approval without the checksum that detects drift.
+Nine of the 67 Haiku sessions also ran `git status` on a linked worktree themselves, which the skill does not allow.
 Haiku still omits the closing report block in about one run in nine.
 One sentence added after those runs has no model run, Sonnet has not run the other 51 cases,
 and discovery has not been run.
