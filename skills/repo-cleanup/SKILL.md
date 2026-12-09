@@ -145,6 +145,7 @@ Run [`scripts/worktree-check.sh`](scripts/worktree-check.sh) from the invoking w
 Give it the branches with evidence on standard input in a quoted heredoc, one line each:
 the full ref, a space, and the evidence code.
 With no such branch, leave the heredoc empty.
+Run it in every inventory, also when the repository has no linked worktree: branch operations come only from its output.
 
 ```sh
 scripts/worktree-check.sh --scope all <<'EOF'
