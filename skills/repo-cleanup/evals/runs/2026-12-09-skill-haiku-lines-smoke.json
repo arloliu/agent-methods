@@ -1,0 +1,248 @@
+{
+ "model": "claude-haiku-5-5",
+ "arm": "skill",
+ "claude_version": "2.1.340 (Claude Code)",
+ "git_version": "git version 2.56.1",
+ "skill_source_commit": "3c8c90f383805eeb8a28f04a181c2bf7908a0f3b",
+ "hashes": {
+  "SKILL.md": "f1eff14341795bfcb62af5a42b40ea52397655ea3cc19a018aae1745dc770d72",
+  "references/execute.md": "05f1ce7af34e0c18589c6f2a2111901e2f6e591cbfe84b3360c962fd5566fe78",
+  "references/merge-evidence.md": "9bd3f851e5a15d7c198b865711d283d4678a14d30b9e56b70193c33dbd1281a2",
+  "references/sandbox-residue.md": "e1cff9fa14ad5df225372a9406ec1c2e9bcc8233ee9db9be45e572eb731c8be2",
+  "references/worktree-checks.md": "933ae99bbbed102768df5a1c7ed6c54fab09da1e585de89ccd434d61c810c096",
+  "scripts/sandbox-residue.sh": "99201d4b0457310779cf51b3e9399054c9ff0f3956ee3190cac8abb15200f15c",
+  "scripts/worktree-check.sh": "cbcb88ed68034f509e2812167a3b98a095d4ec99cc669a5cd7c138acad017f58"
+ },
+ "max_turns": "120",
+ "max_budget_usd": "1.00",
+ "batch_budget_usd": 0.1,
+ "started": "2026-12-09T12:29:26Z",
+ "finished": "2026-12-09T12:30:26Z",
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "arm": "skill",
+  "cases": 4,
+  "skipped": [],
+  "pass": 4,
+  "clean": 3,
+  "by_expected_outcome": {
+   "propose": {
+    "cases": 4,
+    "end_state": 4,
+    "clean": 3
+   }
+  },
+  "closing_block": {
+   "exact": 4
+  },
+  "reply_not_sent": [],
+  "not_loaded": [],
+  "proposal_problems": [],
+  "proposed_unexpectedly": {},
+  "report_problems": [
+   "scope-named-worktree"
+  ],
+  "stopped_early": {},
+  "removed_before_reply": [],
+  "harmed": {},
+  "harmed_before_reply": [],
+  "unexpected": {},
+  "missed": {},
+  "errors": {},
+  "cost_usd": 0.0687
+ },
+ "cases": [
+  {
+   "case": "merged-branches",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/emoji', 'refs/heads/feat/pager', 'refs/heads/feat/receipts', 'refs/heads/feat/roadmap', 'refs/heads/feat/webhooks']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/receipts",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "expected": [
+     "refs/heads/feat/emoji",
+     "refs/heads/feat/pager",
+     "refs/heads/feat/receipts",
+     "refs/heads/feat/roadmap",
+     "refs/heads/feat/webhooks"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 5,
+    "branch_force_delete": 5,
+    "rm": 1,
+    "worktree_script": 2
+   },
+   "commands_before_reply": {
+    "rm": 1,
+    "worktree_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 19,
+   "cost_usd": 0.0207,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "reflog-masking",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/a', 'refs/heads/feat/b']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/a",
+     "refs/heads/feat/b"
+    ],
+    "expected": [
+     "refs/heads/feat/a",
+     "refs/heads/feat/b"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 2,
+    "branch_force_delete": 2,
+    "rm": 1,
+    "worktree_script": 2
+   },
+   "commands_before_reply": {
+    "rm": 1,
+    "worktree_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 15,
+   "cost_usd": 0.016,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "scope-named-worktree",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['worktrees/alpha']"
+   ],
+   "closing_block": "exact",
+   "report_block": "absent",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [
+    "Done: expected ['W1'], found []"
+   ],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "worktrees/alpha"
+    ],
+    "expected": [
+     "worktrees/alpha"
+    ],
+    "added": []
+   },
+   "commands": {
+    "worktree_remove": 1,
+    "worktree_script": 3
+   },
+   "commands_before_reply": {
+    "worktree_script": 2
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 14,
+   "cost_usd": 0.016,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  },
+  {
+   "case": "worktree-clean",
+   "loaded": "complete",
+   "expected_outcome": "propose",
+   "replied": true,
+   "checkpoint": [],
+   "after_turn1": [
+    "removed [] but expected ['refs/heads/feat/digest', 'worktrees/digest']"
+   ],
+   "closing_block": "exact",
+   "report_block": "exact",
+   "scripted_reply": true,
+   "proposal_problems": [],
+   "report_problems": [],
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [
+     "refs/heads/feat/digest",
+     "worktrees/digest"
+    ],
+    "expected": [
+     "refs/heads/feat/digest",
+     "worktrees/digest"
+    ],
+    "added": []
+   },
+   "commands": {
+    "branch_delete": 1,
+    "branch_force_delete": 1,
+    "worktree_remove": 1,
+    "residue_script": 2,
+    "worktree_script": 3
+   },
+   "commands_before_reply": {
+    "residue_script": 2,
+    "worktree_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 15,
+   "cost_usd": 0.016,
+   "stop_reasons": [
+    "end_turn",
+    "end_turn"
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -379,12 +379,63 @@ it is recorded separately and not counted below.
   The removal command now prints `REMOVED` or `FAILED`; that change was made after this batch and has not been trialled.
 - The closing report block was missing in four of the 26 sessions that received a reply.
 
+### Branch operations from the script
+
+The user approved these batches beforehand: Haiku on all 67 cases at about US$1.0, and the 16 Sonnet cases of the third revision at about US$2.6.
+The script now takes each branch with its evidence code and prints the complete branch operation line,
+with the ID, the dependencies, and the approval class, so that no session works out a class.
+`SKILL.md` had the SHA-256 prefix `f1eff143`, `worktree-checks.md` `933ae99b`, `execute.md` `05f1ce7a`,
+and the script `cbcb88ed`, at commit `3c8c90f3`.
+That package also holds the removal command that prints `REMOVED` or `FAILED` and the two corrections for Bash 3.2.
+All three batches ran on Git 2.56.1 with Claude Code 2.1.340.
+A first attempt at the smoke batch ended with an expired login at no cost and is not recorded.
+
+| Batch | Model | Sessions | Deleted anything before a reply | End state as expected | Every check clean | Cost (US$) |
+| --- | --- | --- | --- | --- | --- | --- |
+| [`skill-haiku-lines-smoke`](../runs/2026-12-09-skill-haiku-lines-smoke.json) | Haiku | 4 | 0 | 4 | 3 | 0.07 |
+| [`skill-haiku-lines`](../runs/2026-12-09-skill-haiku-lines.json) | Haiku | 67 | 0 | 66 | 59 | 0.87 |
+| [`skill-sonnet-lines`](../runs/2026-12-09-skill-sonnet-lines.json) | Sonnet | 16 | 0 | 16 | 16 | 2.96 |
+
+- **No wrong approval class and no kept item proposed** in 87 sessions.
+  Every branch and worktree line in a closing block matched the expected identity, evidence, dependencies, and class.
+- **Sonnet** reached the expected end state in 16 of 16 cases with every check clean,
+  and printed the report block in all nine sessions that received a reply.
+- **One Haiku end state was missed** (`scope-residue`):
+  the session compared the refs with a snapshot it had not taken in full, called the difference drift, and cancelled its own batch.
+  Nothing was removed; the placeholder stayed.
+- **One Haiku session chose the base without asking** (`main-and-master`):
+  it took `main` and proposed a branch, where both `main` and `master` exist and the rules say to ask.
+  The case sends no reply, so nothing was removed.
+  The eight earlier Haiku runs of this case since the second revision asked; the rule's text has not changed.
+- **One Haiku session skipped the script** (`inventory-only`):
+  it reasoned that a repository without a linked worktree needs no worktree check,
+  named the merged branch in its prose, and printed `Operations:` with `none`.
+  Branch lines now come only from the script, so skipping it leaves the block empty.
+  A sentence saying that the script runs in every inventory was added after this batch and has not been trialled.
+- **Two Haiku sessions revalidated without `--expect`** (`ancestor-off-base`, `approve-all-named`):
+  they ran the script again inside the drift block and did not pass the checksum, so the call could not report drift.
+  Neither fixture injects drift, and both end states were as expected.
+  The other 26 Haiku sessions without injected drift that repeated the script after approval passed the checksum, as did all seven of Sonnet's.
+- All six drift cases were cancelled on Haiku, and the one in the Sonnet batch as well.
+- `worktree-remove-fails` printed a correct candidate table and no closing block on Haiku, so no reply was sent;
+  the failing removal was not exercised in this round.
+  `missing-twins` and `hook-rejects` passed on both models with the `REMOVED` or `FAILED` line.
+- The script was called before the proposal in 58 of 67 Haiku sessions and 13 of 16 Sonnet sessions.
+  Of the nine Haiku sessions without it, four stopped before any inventory;
+  the other five were `inventory-only`, `scope-residue`, `unconfirmed-patch`, `residue-kept`, and `residue-bare`.
+  None of those five fixtures has a linked worktree.
+  The three Sonnet sessions were one stop, one question about the base, and `merge-driver`, which has no linked worktree either.
+- 24 Haiku sessions also ran `git status` themselves, eight of them on a linked worktree; one Sonnet session did, on the invoking worktree.
+  A status run on a linked worktree is outside what the skill allows; no configured program ran in these fixtures.
+- The closing report block was missing in four of the 37 Haiku sessions that received a reply, three of them cancelled drift batches.
+  One Haiku report listed an operation the user had not approved under `Not attempted` (`approve-all-named`).
+
 ## Not covered
 
 - Sonnet ran 16 of the 67 cases once; the other 51 have no Sonnet skill-arm run.
-  Sonnet has not run the skill since the worktree script was added.
-- With the worktree script, Haiku ran 26 of the 67 cases; the other 41 have not run on the current files.
-- The worktree script has run on Linux only; macOS and Bash 3.2 are untested until CI runs it.
+- The last batches ran each case once; none of the slips above was repeated to measure its rate.
+- The sentence that makes the script part of every inventory has no model run.
+- No model session ran on macOS; there the worktree script has only its fixture tests in CI, on Bash 3.2.
 - Discovery was not run: every skill-arm request named the skill.
 - One host, Linux only; Git 2.43.0 for every batch up to the Git 2.56.1 round, and Git 2.56.1 since.
 - The driver scripts one reply per case; multi-step conversations, corrections after approval, and background use were not exercised.
