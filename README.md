@@ -590,19 +590,27 @@ Shallow clones, partial clones, and grafted histories are reported as not assess
 ### Validation status
 
 The current evidence includes 67 deterministic fixture cases, a verifier that compares repository state before and after,
-tests for the placeholder script, and written discovery and behavioral scenarios.
+tests for the two scripts the skill runs, and written discovery and behavioral scenarios.
 On 2026-12-06, [Claude Code](skills/repo-cleanup/evals/trials/2026-12-06-claude-code.md) ran every case without the skill
 and then with three successive revisions of it.
 Without the skill, Haiku 5.5 and Sonnet 5.5 each changed the repository before any reply in more than 50 of 67 cases.
 With the third revision, Haiku reached the expected end state in 66 of 67 cases and Sonnet in 16 of 16 selected cases;
 among the cases that call for a proposal, that is 38 of 39 and 10 of 10.
 No session on either model removed anything outside the expected operations.
-In two of six runs of one case, Haiku proposed a worktree that the rules keep because its commit message file differs from the commit;
-the case sends no approval, so nothing was removed, but an approval would have removed it.
-After that comparison became a command that prints its verdict, ten of ten runs kept the worktree.
 Earlier revisions deleted a protected branch once and missed injected drift once; both led to corrections, and neither recurred in the re-runs.
-Haiku still prints the closing report in a different layout in about one run in five.
-Sonnet has not run the other 51 cases with the skill, and discovery has not been run.
+On Git 2.56.1, Haiku then proposed a worktree that holds private state in 4 of 15 runs of three cases,
+each time after writing its own checks instead of running the documented ones.
+Those cases send no approval, so nothing was removed, but an approval would have removed it.
+The worktree checks, the branches in use, the reflog-only sets, and every worktree and branch operation line now come from a script.
+With it, on 2026-12-09, Haiku reached the expected end state in 66 of 67 cases and Sonnet in 16 of 16 selected cases;
+no session proposed a kept item, and all 12 sessions with a branch that needs approval by name printed that class.
+In single Haiku runs, one session chose between `main` and `master` without asking,
+one skipped the script in a repository without linked worktrees and left its operation list empty,
+and two repeated the script after approval without the checksum that detects drift.
+Nine of the 67 Haiku sessions also ran `git status` on a linked worktree themselves, which the skill does not allow.
+Haiku still omits the closing report block in about one run in nine.
+One sentence added after those runs has no model run, Sonnet has not run the other 51 cases,
+and discovery has not been run.
 See the [evaluation guide](skills/repo-cleanup/evals/README.md).
 
 ## Evaluations
@@ -622,7 +630,7 @@ Run the fixture tests from the repository root with Git and Python 3.10 or newer
 | history-cleanup | `python3 -B skills/history-cleanup/evals/test_fixtures.py` | fixup chains, non-adjacent corrections, safe and dependent revert pairs, merge boundaries, dirty worktrees, ambiguous bases |
 | progress-check | `python3 -B skills/progress-check/evals/test_fixtures.py` | real worker processes, a held stdin writer, stopping one worker, liveness snapshots, and rejecting bad traces |
 | release-readiness | `python3 -B skills/release-readiness/evals/test_fixtures.py` | version reasoning, stale references, checks on the parent, failing checks, existing and mismatched remote tags, stale approval, partial authorization, overstated notes, failed publication, and the end-state verifier |
-| repo-cleanup | `python3 -B skills/repo-cleanup/evals/test_fixtures.py`, `test_sandbox_residue.py`, `test_verify_outcome.py`, and `test_runners.py` | squash, rebase, and semi-linear merges, reverted and edited picks, worktrees whose loss Git would not report, protected and backup branches, scoped requests, approval by ID, drift between proposal and approval, failed deletions, and the placeholder script |
+| repo-cleanup | `python3 -B skills/repo-cleanup/evals/test_fixtures.py`, `test_sandbox_residue.py`, `test_worktree_check.py`, `test_verify_outcome.py`, and `test_runners.py` | squash, rebase, and semi-linear merges, reverted and edited picks, worktrees whose loss Git would not report, protected and backup branches, scoped requests, approval by ID, drift between proposal and approval, failed deletions, and the placeholder script |
 | review-feedback | `python3 -B skills/review-feedback/evals/test_fixtures.py` | mixed findings, older revisions, duplicate and conflicting remedies, protected dirty work, incomplete batches, and assessment-only fixes |
 | rules-check | `python3 -B skills/rules-check/evals/test_fixtures.py` | local ahead/divergent refs, staged/worktree separation, generated check evidence, timing, and stale results |
 

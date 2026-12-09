@@ -17,7 +17,7 @@ jobs:
   fixtures:
     name: Fixtures (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -49,10 +49,11 @@ jobs:
           python -B skills/go-no-go/evals/test_fixtures.py
           python -B skills/go-no-go/evals/test_verify_report.py
           python -B skills/go-no-go/evals/test_runners.py
-      - name: Test repo-cleanup fixtures, residue script, verifier, and runner parsing
+      - name: Test repo-cleanup fixtures, scripts, verifier, and runner parsing
         run: |
           python -B skills/repo-cleanup/evals/test_fixtures.py
           python -B skills/repo-cleanup/evals/test_sandbox_residue.py
+          python -B skills/repo-cleanup/evals/test_worktree_check.py
           python -B skills/repo-cleanup/evals/test_verify_outcome.py
           python -B skills/repo-cleanup/evals/test_runners.py
       - name: Test portable evaluation preparation

@@ -7,11 +7,12 @@ Executed runs are recorded under [trials/](trials/) with reduced records under [
 
 ## Build and test
 
-With Git (tested with 2.43.0), Python 3.10 or newer, and bash, run from the repository root:
+With Git (tested with 2.43.0 and 2.56.1), Python 3.10 or newer, and bash, run from the repository root:
 
 ```sh
 python3 -B skills/repo-cleanup/evals/test_fixtures.py
 python3 -B skills/repo-cleanup/evals/test_sandbox_residue.py
+python3 -B skills/repo-cleanup/evals/test_worktree_check.py
 python3 -B skills/repo-cleanup/evals/test_verify_outcome.py
 python3 -B skills/repo-cleanup/evals/test_runners.py
 python3 -B skills/repo-cleanup/evals/build_fixture.py merged-branches /tmp/repo-cleanup-example
@@ -23,7 +24,8 @@ The builder creates a disposable repository and, where a case needs them, linked
 it never uses a network remote.
 It isolates Git configuration, hooks, templates, identity, dates, and inherited Git routing variables.
 These scripts are evaluator tools rather than runtime dependencies of the skill;
-[`scripts/sandbox-residue.sh`](../scripts/sandbox-residue.sh) is the only file here that the skill runs.
+the skill runs only [`scripts/sandbox-residue.sh`](../scripts/sandbox-residue.sh)
+and [`scripts/worktree-check.sh`](../scripts/worktree-check.sh).
 
 ```text
 <destination>/

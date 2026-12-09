@@ -3,11 +3,9 @@
 import hashlib
 import json
 import re
-import shlex
 import subprocess
 import sys
 import tempfile
-import textwrap
 import unittest
 from pathlib import Path
 
@@ -352,30 +350,6 @@ class FixtureTests(unittest.TestCase):
 
 
 class DocumentTests(unittest.TestCase):
-    def test_the_commit_message_block_prints_the_verdict_the_manifest_expects(self):
-        skill = Path(__file__).resolve().parents[1]
-        text = (skill / "references" / "worktree-checks.md").read_text()
-        start = text.index("  if [ -e <admin>/COMMIT_EDITMSG ]")
-        block = textwrap.dedent(text[start : text.index("  ```", start)])
-        g = 'G() { git --no-optional-locks --no-replace-objects "$@"; }\n'
-        for case in ("worktree-editor-commit", "worktree-benign-state"):
-            with tempfile.TemporaryDirectory(prefix="repo-cleanup-doc-") as temporary:
-                root = build(case, Path(temporary) / "fixture")
-                manifest = json.loads((root / "manifest.json").read_text())
-                for admin in sorted((root / "repo" / ".git" / "worktrees").iterdir()):
-                    script = g + block.replace("<admin>", shlex.quote(str(admin)))
-                    printed = subprocess.run(
-                        ["bash", "-c", script],
-                        cwd=root / "repo",
-                        capture_output=True,
-                        text=True,
-                        check=True,
-                    ).stdout
-                    kept = "worktrees/" + admin.name in manifest["kept"]
-                    with self.subTest(case=case, worktree=admin.name):
-                        self.assertIn(": NO" if kept else ": yes", printed)
-                release(root)
-
     def test_the_report_block_is_the_same_in_the_skill_and_the_reference(self):
         skill = Path(__file__).resolve().parents[1]
         example = "```text\nDone:\n"

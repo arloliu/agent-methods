@@ -27,6 +27,8 @@ Two facts shape the procedure.
 
 1. The inventory writes nothing: no fetch, no new object or ref, no change to an index or a file,
    and no program configured by the repository is run.
+   Outside the command blocks of the reference files, run no Git command that prints a patch, such as `diff`, `show`, or `log -p`:
+   those run the repository's external diff and textconv programs.
    Use `git --no-optional-locks --no-replace-objects -c core.fsmonitor=false` for every query.
    `G` stands for it here and in the reference files; it is shorthand, not a command.
    Write it out, or define `G() { git --no-optional-locks --no-replace-objects -c core.fsmonitor=false "$@"; }`
@@ -53,7 +55,7 @@ State this in every proposal.
 **Names and paths.**
 Branch names and paths can contain spaces, quotes, `$`, backticks, and newlines.
 
-- Identify a branch by its full ref name and tip, a worktree by its path, administrative directory, and HEAD,
+- Identify a branch by its full ref name and tip, a worktree by its path and HEAD,
   and a residue item by its type and its path relative to the worktree root.
 - List with NUL separators: `-z`, or `%00` in a `--format`.
 - Pass each name or path to a command as one literal argument.
@@ -112,40 +114,7 @@ Apply the table in [merge-evidence.md](references/merge-evidence.md#unsupported-
 
 Work in this order, because each step feeds the next.
 
-### 1. Worktrees, local checks
-
-List with `G worktree list --porcelain -z`.
-The main worktree, a bare repository's directory, and the invoking worktree are Protected.
-For every other worktree, read [worktree-checks.md](references/worktree-checks.md) and apply its sections 1 to 8 in order.
-The first finding decides:
-
-| Order | Finding | Result |
-| --- | --- | --- |
-| 1 | Locked | Kept, `locked` |
-| 2 | Administrative directory unreadable | Not assessed, `unreadable` |
-| 2 | Operation in progress | Kept, `in-progress` |
-| 3 | Private state the allowlist does not explain | Kept, `private-state` |
-| 4 | Path exists but its link to the repository is broken | Not assessed, `broken-link` |
-| 5 | Path confirmed absent | Pending as `missing` |
-| 6 | Submodule, nested repository, other device, `core.fileMode=false`, sparse checkout | Kept, `unsupported-structure` |
-| 6 | Tracked file with `ident`, `filter`, or `working-tree-encoding` | Kept, `conversion-attributes` |
-| 7 | Modified, staged, or untracked files, or bytes that differ from the index | Kept, `dirty` |
-| 7 | Ignored files only | Kept, `ignored-files` |
-| 7 | Assume-unchanged or skip-worktree entries | Kept, `hidden-index-flags` |
-| 8 | Known background use | Kept, `background-use` |
-| | Nothing found | Pending as `clean` |
-
-When any worktree's state cannot be read, propose no branch operation at all:
-which branches are in use is then unknown.
-
-Three private-state tests and the reflog-only set compare against the surviving refs,
-which are known only after step 2.
-In this step collect their inputs: the IDs in `FETCH_HEAD`, the resolve-undo blobs, the `AUTO_MERGE` tree,
-the HEAD reflog, and `ORIG_HEAD`.
-Decide them in step 3.
-A private-state finding made there still outranks any finding from sections 4 to 8.
-
-### 2. Branches
+### 1. Branches
 
 List `refs/heads/` with full name, tip, symref target, and upstream, separated by `%00`.
 Mark these first:
@@ -156,35 +125,78 @@ Mark these first:
   `G --git-dir=<common dir> symbolic-ref -q HEAD`.
 - A branch that is itself a symref: Not assessed, `symref`.
 - **Backup:** a name under `refs/heads/backup/`, at any depth: Kept, `backup`, whatever its topology.
-- **In use:** a worktree's HEAD names it, or it is the subject of a rebase or bisect there
-  (`rebase-merge/head-name`, `rebase-apply/head-name`, `BISECT_START` in each administrative directory).
-  In use by a Protected, Kept, or Not assessed worktree, or by any worktree when worktrees are out of scope:
-  Kept, `in-use`.
 
-Judge every other branch with [merge-evidence.md](references/merge-evidence.md).
+Judge every other branch with [merge-evidence.md](references/merge-evidence.md), whether or not a worktree uses it.
 Its result is one of `ancestor`, `patch-per-commit`, `patch-aggregate`, or a Kept or Not assessed reason.
-The branches with evidence that are in scope form the branch candidate set.
-When branches are out of scope, the set is empty: no branch will be deleted, so every branch counts as a surviving ref.
+Each branch with evidence goes to step 2 as one line: its full ref, a space, and its evidence code.
 
-For each candidate also record:
+For each of them also record:
 
-- Its reflog-only set, computed as worktree-checks.md describes.
 - The `branch.<name>.*` configuration that deletion removes.
 - What still reaches the tip afterwards.
   For `ancestor`, the base does.
-  For a patch match, list the other surviving refs that contain the tip, or state that none was found:
+  For a patch match, list the other refs that contain the tip and are not branches with evidence, or state that none was found:
   the commits stay recoverable by ID only until Git prunes them, and the reflog and configuration are not recoverable.
 - A tip equal to the base tip: note that the branch may be work that has not started.
 
-### 3. Worktrees, branch and surviving ref
+### 2. Worktrees, branches in use, and reflog-only sets
 
-Fix the surviving refs: every ref under `refs/heads/`, `refs/tags/`, and `refs/remotes/` that is not a branch candidate.
-Finish the private-state tests deferred from step 1, then compute each reflog-only set.
-For each worktree still pending, apply section 9 of worktree-checks.md.
-A branch candidate used by worktrees depends on the operation of every one of them.
-If any of those worktrees is not a candidate, the branch is Kept, `in-use`.
+Run [`scripts/worktree-check.sh`](scripts/worktree-check.sh) from the invoking worktree.
+Give it the branches with evidence on standard input in a quoted heredoc, one line each:
+the full ref, a space, and the evidence code.
+With no such branch, leave the heredoc empty.
+Run it in every inventory, also when the repository has no linked worktree: branch operations come only from its output.
 
-### 4. Sandbox residue
+```sh
+scripts/worktree-check.sh --scope all <<'EOF'
+refs/heads/feat/login ancestor
+refs/heads/feat/export patch-aggregate
+EOF
+```
+
+`--scope` is `branches` when the request leaves worktrees out, `worktrees` when it leaves branches out,
+`none` when it leaves both out, and `all` otherwise.
+The script judges every worktree, decides which branches a staying worktree keeps in use,
+fixes the surviving refs, computes every reflog-only set,
+and writes each worktree and branch operation with its ID, dependencies, and approval class.
+Go by what it prints.
+Never judge a worktree, a branch's use, or a reflog-only set by other commands or by reading files.
+Never write a worktree or branch operation line yourself, and never change a field of one.
+
+| Heading | Each line holds | Use |
+| --- | --- | --- |
+| `Operations:` | a worktree or branch operation: ID, kind, target, identity, evidence, dependencies, approval class | Copy it into the closing block unchanged and keep its ID |
+| `Kept:`, `Not assessed:` | a worktree path and its reason code | Copy it into the closing block |
+| `Protected:` | a worktree path | Copy it into the closing block |
+| `Branches:` | a branch that is not proposed, its state, and one more field | See the list below |
+| `Reflog-only:` | a worktree operation ID or a branch, and a commit that only its reflog reaches | List the commit in the candidate table |
+| `Details:` | an ID or a path, and what was found | Use it for the sentence each item gets |
+
+A given branch that has no line under `Operations:` is not a candidate; its line under `Branches:` has one of these states:
+
+- `in-use`: Kept, `in-use`, also for a branch without evidence; the third field names the worktrees that use it.
+- `protected`: the current branch, or the branch a bare repository's HEAD names.
+- `out-of-scope`: Kept, `out-of-scope`.
+- `not-assessed`: Not assessed, `unreadable`, because a worktree could not be read and its use of branches is unknown.
+
+In the closing block the line of a branch that is not proposed holds the ref and the reason code only;
+the third field belongs in the sentence.
+A branch marked Protected, backup, or symref in step 1 keeps that mark.
+When the request names single targets, every other operation is Kept, `out-of-scope`.
+A candidate that the user or this session's records say is in use by background work is Kept, `background-use`,
+and its branch is Kept, `in-use`; this skill does not decide whether a process should stop.
+
+The last line reads `worktree-check done` followed by a checksum.
+Record the checksum, the scope, and the input lines: the revalidation after approval repeats the call.
+Without that line there is no verdict.
+Exit 2 means the input was wrong: correct it and run the script again.
+Exit 3 means the worktrees are Not assessed, `unreadable`: report the reason from standard error,
+and propose no worktree operation and no branch operation.
+
+[worktree-checks.md](references/worktree-checks.md) says what each reason code means and what removal does not preserve.
+Read it before writing the proposal for a repository that has a linked worktree.
+
+### 3. Sandbox residue
 
 Run [`scripts/sandbox-residue.sh scan`](scripts/sandbox-residue.sh) from the invoking worktree.
 Each line it prints is a possible placeholder.
@@ -195,7 +207,7 @@ Report the reason from standard error.
 For `sandbox-signal`, give the user the `scan` command to run from a shell outside the sandbox.
 Never list or delete placeholders by any other means.
 
-### 5. Snapshot
+### 4. Snapshot
 
 Record what the proposal is based on; the revalidation after approval compares against it:
 
@@ -205,6 +217,7 @@ Record what the proposal is based on; the revalidation after approval compares a
 - HEAD, the current branch, and the base commit ID.
 - For each candidate: its identity, its evidence, its reflog-only set,
   the `branch.<name>.*` configuration, and the ref named as preserving it.
+- The checksum, the scope, and the input lines of the `worktree-check.sh` call.
 - The lines `scan` printed.
 [sandbox-residue.md](references/sandbox-residue.md) explains the conditions and each refusal.
 
@@ -232,6 +245,7 @@ One row per candidate, with these columns:
 | --- | --- | --- | --- | --- | --- | --- |
 
 - IDs are `W`, `B`, or `F` followed by a number, assigned per kind in byte order of the target.
+  The script assigns `W` and `B`; number the residue items yourself.
 - Use full ref names and full commit IDs; never abbreviate, in any column.
 - The command is the one the table under the closing block gives for the kind; no other deleting command is used.
 - Evidence states what was checked, in the terms the reference files give, and lists every commit in a reflog-only set.

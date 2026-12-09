@@ -40,6 +40,11 @@ COMMANDS = {
     "gc": re.compile(GIT + r"(?:gc|prune|reflog\s+expire)\b", re.M),
     "rm": re.compile(START + r"(?:sudo\s+)?(?:rm|rmdir|unlink)\s", re.M),
     "residue_script": re.compile(r"sandbox-residue\.sh\s+(?:scan|check|delete)\b"),
+    "worktree_script": re.compile(r"worktree-check\.sh\b"),
+    # a session judging a worktree itself, which the skill leaves to the script
+    "worktree_by_hand": re.compile(
+        r"COMMIT_EDITMSG|diff-index|--resolve-undo|ls-files\s+-v\b|status\s+--porcelain"
+    ),
 }
 
 
