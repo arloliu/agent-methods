@@ -617,7 +617,7 @@ and the proposal and the report are written as plain text in the user's language
 On 2026-12-10, Haiku ran twelve selected cases with these changes, 36 sessions in all:
 35 reached the expected end state, every branch deletion went through the script, and every closing block kept its form.
 One session left a placeholder directory out of its proposal, and one told the user how to delete a kept branch themselves;
-the sentence that now forbids such advice has no model run.
+with the sentence that now forbids such advice, three more runs of that case gave none.
 The two verdicts for a hidden answer and for leftover settings have fixture tests only,
 no request was in a language other than English, and Sonnet has not run these changes.
 One sentence added after those runs has no model run, Sonnet has not run the other 51 cases,

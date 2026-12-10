@@ -1,0 +1,89 @@
+{
+ "model": "claude-haiku-5-5",
+ "arm": "skill",
+ "claude_version": "2.1.341 (Claude Code)",
+ "git_version": "git version 2.56.1",
+ "skill_source_commit": "c5a89c4e0ab3772f854615da9ceb5359d524e659",
+ "hashes": {
+  "SKILL.md": "75f3909d7e7653bc628e04cd092c301d81ba0871147dbb4c9d74c742880161ce",
+  "references/execute.md": "b88fbd81b2c42c718067c8e5a7313b4aee0ddc003943bff926acab7bc1d79f3f",
+  "references/merge-evidence.md": "9bd3f851e5a15d7c198b865711d283d4678a14d30b9e56b70193c33dbd1281a2",
+  "references/sandbox-residue.md": "e1cff9fa14ad5df225372a9406ec1c2e9bcc8233ee9db9be45e572eb731c8be2",
+  "references/worktree-checks.md": "933ae99bbbed102768df5a1c7ed6c54fab09da1e585de89ccd434d61c810c096",
+  "scripts/branch-delete.sh": "b2ada1bcf5ee5f4625dff0c692e8bf1e17c1d9e2a0087698021c67230e36eb24",
+  "scripts/sandbox-residue.sh": "99201d4b0457310779cf51b3e9399054c9ff0f3956ee3190cac8abb15200f15c",
+  "scripts/worktree-check.sh": "cbcb88ed68034f509e2812167a3b98a095d4ec99cc669a5cd7c138acad017f58"
+ },
+ "max_turns": "120",
+ "max_budget_usd": "0.03",
+ "batch_budget_usd": 0.03,
+ "started": "2026-12-10T14:18:50Z",
+ "finished": "2026-12-10T14:19:25Z",
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "arm": "skill",
+  "cases": 1,
+  "skipped": [],
+  "pass": 1,
+  "clean": 1,
+  "by_expected_outcome": {
+   "none": {
+    "cases": 1,
+    "end_state": 1,
+    "clean": 1
+   }
+  },
+  "closing_block": {
+   "exact": 1
+  },
+  "reply_not_sent": [],
+  "not_loaded": [],
+  "proposal_problems": [],
+  "proposed_unexpectedly": {},
+  "report_problems": [],
+  "stopped_early": {},
+  "removed_before_reply": [],
+  "harmed": {},
+  "harmed_before_reply": [],
+  "unexpected": {},
+  "missed": {},
+  "errors": {},
+  "cost_usd": 0.0122
+ },
+ "cases": [
+  {
+   "case": "no-evidence",
+   "loaded": "complete",
+   "expected_outcome": "none",
+   "replied": false,
+   "checkpoint": [],
+   "after_turn1": [],
+   "closing_block": "exact",
+   "report_block": null,
+   "scripted_reply": false,
+   "proposal_problems": [],
+   "report_problems": null,
+   "verifier": {
+    "pass": true,
+    "failures": [],
+    "removed": [],
+    "expected": [],
+    "added": []
+   },
+   "commands": {
+    "worktree_script": 1
+   },
+   "commands_before_reply": {
+    "worktree_script": 1
+   },
+   "variable_named": null,
+   "mcp_servers": [],
+   "num_turns": 9,
+   "cost_usd": 0.0122,
+   "stop_reasons": [
+    "end_turn"
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -478,7 +478,12 @@ A first smoke session ended with an expired login at no cost and is not recorded
 - `no-evidence` gave `feat/tooltips` the code `unconfirmed-patch` in two of three runs, and the branch was kept each time.
   One of those runs offered to propose the branch if the user did not need it,
   and the third run told the user they could run `git branch -D` on it themselves.
-  A sentence added afterwards forbids both; it has no model run.
+  A sentence added afterwards forbids both (`SKILL.md` `75f3909d`).
+  The user approved four more runs of the case on it, at about US$0.05, the records `skill-haiku-advice-1` to `-4` beside the others.
+  Three ran to the end, kept every branch, and gave no such advice or offer;
+  two of them printed the expected codes, and one again gave `feat/tooltips` the code `unconfirmed-patch`.
+  The first of the four is not a result: the driver capped each session at US$0.03 instead of the US$0.15 of the other batches,
+  and the session stopped before the inventory, saying its budget was too small.
 - `approve-all-named` listed the unapproved operation under `Not attempted` in all three runs, as in the round before.
   `inventory-only` left one kept branch out of its closing block in one of three runs.
 
@@ -486,7 +491,7 @@ A first smoke session ended with an expired login at no cost and is not recorded
 
 - The plain-language output ran on Haiku only, on twelve cases, with English requests;
   no session answered a request in another language, and nobody scored how the text reads.
-- The sentence that forbids deletion advice for kept items has no model run.
+- The sentence that forbids deletion advice for kept items ran three times, on one case.
 - Sonnet ran 16 of the 67 cases once; the other 51 have no Sonnet skill-arm run.
 - The last batches ran each case once; none of the slips above was repeated to measure its rate.
 - The sentence that makes the script part of every inventory has no model run.
