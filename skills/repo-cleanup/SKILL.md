@@ -226,7 +226,11 @@ Record what the proposal is based on; the revalidation after approval compares a
 
 Write the proposal for a person to read, in the language of the request.
 Lead with what you found, use plain sentences, and say each fact once.
-Outside the closing block, name a branch by its short name and a commit by its first 12 characters.
+Outside the closing block, name a branch by its short name and a commit by its subject line in quotes;
+`G log -1 --format=%s <ID>` prints it.
+Write no commit ID there: a shortened ID is easily mistyped, and the closing block holds each one in full.
+Two cases need an ID outside the block, always all of it:
+a commit that only a reflog reaches, and a command the user has to run.
 The closing block is the exact record: its headings, codes, and full IDs stay as given here, in English.
 
 The proposal has five parts in this order, and none is optional:
@@ -238,15 +242,15 @@ A whole proposal reads like this one:
 ````markdown
 Two branches, one worktree, and two possible sandbox placeholders can be deleted. Nothing has been deleted yet.
 
-I compared everything against `main` at `7c1e5a90b3d2`.
+I compared everything against `main`, whose latest commit is "fix: round the totals".
 That is your local `main`: I did not fetch, so the remote may be ahead of it.
 I check everything again right before deleting, but this only works if nothing else changes the repository meanwhile.
 
 | ID | Delete | Why it can go | What is left afterwards |
 | --- | --- | --- | --- |
 | W1 | worktree `/srv/app-login` | Nothing in it would be lost: no uncommitted, ignored, or hidden files, and no state of its own. | Its branch `feat/login`, until B1. The directory and the worktree's own reflog are gone. |
-| B1 | branch `feat/login` at `5d1c0f3a9b7e` | Every commit on it is already in `main`. W1 has it checked out, so W1 goes first. | `main` still holds the commit. The branch's reflog is gone. |
-| B2 | branch `feat/export` at `0a1b2c3d4e5f` | Squash-merged: its whole change matches `91f0c2ab77de` on `main`, and merging it now would change nothing. | No other branch holds `0a1b2c3d4e5f`, so Git keeps it only until it prunes. The setting `branch.feat/export.remote` is removed. |
+| B1 | branch `feat/login` | Every commit on it is already in `main`. W1 has it checked out, so W1 goes first. | `main` still holds the commit. The branch's reflog is gone. |
+| B2 | branch `feat/export` | Squash-merged: its whole change matches "feat: add the export (#41)" on `main`, and merging it now would change nothing. | No other branch holds its commits, so Git keeps them only until it prunes; until then the ID in the block below finds them. The setting `branch.feat/export.remote` is removed. |
 | F1 | possible placeholder `.claude/` | An empty directory with a name a sandbox leaves behind. You may have created it yourself. | Nothing, once F2 is gone. |
 | F2 | possible placeholder `.claude/settings.json` | An empty read-only file, not tracked. You may have created it yourself. | Nothing. |
 
@@ -279,7 +283,7 @@ Which of these should I delete? Reply with the IDs.
 
 **1. Summary.**
 Say what can be deleted and that nothing has been deleted yet.
-Then give the base with its commit, and whether it is behind its upstream or, for a remote-tracking base, not fetched.
+Then name the base and its latest commit, and say whether it is behind its upstream or, for a remote-tracking base, not fetched.
 Say what the request left out when its scope is narrower than the whole repository, and say when this is an inventory only.
 State the assumption in your own words: no other process changes the repository while the cleanup runs,
 and drift is detected, not prevented.
@@ -290,7 +294,7 @@ One row per candidate.
 - IDs are `W`, `B`, or `F` followed by a number, assigned per kind in byte order of the target.
   The script assigns `W` and `B`; number the residue items yourself.
 - "Why it can go" states what was checked, in the terms the reference files give,
-  names every commit in a reflog-only set, and says which operation has to come first.
+  gives the full ID of every commit in a reflog-only set, and says which operation has to come first.
 - "What is left afterwards" states what remains and what does not, from what was actually found, never as a fixed assurance.
 - Call a residue item a "possible placeholder" and say that the user may have created it.
 - Do not show the commands you will run yourself: the table under the closing block fixes one for each kind,

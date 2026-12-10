@@ -142,10 +142,11 @@ Do not claim anything about what was not observed, such as file content in other
 ## Report
 
 Write the report for a person to read, in the language of the request, the way the proposal is written:
-plain sentences, short branch names, and the first 12 characters of a commit ID.
+plain sentences, short branch names, and commits named by their subject line.
+Write a commit ID outside the closing block only when the user needs it to act, and then all of it.
 Say first what happened, then for each operation what it left behind, then what stays.
 
-- For each deleted branch: its commit, what still reaches that commit, and the settings that were removed.
+- For each deleted branch: what still reaches its commit, and the settings that were removed.
 - For each removed worktree: what removal did not preserve.
 - For each failure: the state actually observed, and what the user can do about it.
 - The Kept, Protected, and Not assessed items of the proposal, briefly, and the assumption it rested on.
@@ -158,7 +159,7 @@ A whole report reads like this one:
 The worktree `/srv/app-login` is removed. The branch `feat/login` is still there, so the cleanup is not complete.
 
 - W1: the directory and its record are gone, along with the worktree's own reflog.
-- B1: Git refused, because `/srv/app-review` has the branch checked out now. It is unchanged at `5d1c0f3a9b7e`.
+- B1: Git refused, because `/srv/app-review` has the branch checked out now. It is unchanged.
 - B2: not tried, because I stop at the first failure.
 
 Everything else is as it was: `feat/sso` and `/srv/app-sidebar` stay, and so do `main` and `/srv/app`.
