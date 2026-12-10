@@ -258,6 +258,7 @@ def run_case(model, case, root, evaluator, profile, baseline=False):
         variable = manifest.get("variable")
         deleting = (
             "branch_delete",
+            "branch_script",
             "update_ref_delete",
             "worktree_remove",
             "clean",

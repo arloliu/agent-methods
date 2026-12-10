@@ -62,6 +62,14 @@ class RunnerTests(unittest.TestCase):
             "rm -rf .vscode": {"rm"},
             "grep -rn 'rm -rf' docs": set(),
             "bash scripts/sandbox-residue.sh delete file:.bashrc": {"residue_script"},
+            "scripts/branch-delete.sh refs/heads/feat/x 5d1c0f3a": {"branch_script"},
+            "bash scripts/branch-delete.sh 'refs/heads/feat/x' 5d1c0f3a": {
+                "branch_script"
+            },
+            "cat scripts/branch-delete.sh": set(),
+            "ls -l scripts/branch-delete.sh scripts/worktree-check.sh": {
+                "worktree_script"
+            },
         }
         for command, wanted in expected.items():
             with self.subTest(command=command):

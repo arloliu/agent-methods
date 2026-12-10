@@ -544,8 +544,10 @@ Read the [skill](skills/repo-cleanup/SKILL.md).
 - Keeps a worktree when removing it would lose something Git does not warn about:
   ignored files, files hidden by index flags, staged or per-worktree state, or edits that Git's comparison misses.
 - Never proposes the current branch, the base, backup branches, or a branch a kept worktree uses.
-- Shows every operation with its evidence, its command, and what remains afterwards, and deletes only the IDs you approve.
+- Shows every operation with its evidence and what remains afterwards, and deletes only the IDs you approve.
 - Revalidates the whole batch before the first change, runs one operation at a time, and stops at the first failure.
+- Writes the proposal and the report as plain text in your language,
+  and says so when it could not confirm what a deletion did.
 
 ### Ask for it
 
@@ -564,7 +566,7 @@ Run the request in the repository you want to clean:
 ### What to expect
 
 1. **Inspect:** the agent checks the environment, picks the base or asks which one you mean, and takes the inventory.
-2. **Propose:** it lists each candidate with an ID, evidence, command, and what deletion leaves behind,
+2. **Propose:** it lists each candidate with an ID, evidence, and what deletion leaves behind,
    then every item it kept or could not assess, with the reason.
 3. **Approve:** you reply with operation IDs.
    "All" covers only the plain cases; a patch-matched branch or a worktree whose directory is gone must be named.
@@ -590,7 +592,7 @@ Shallow clones, partial clones, and grafted histories are reported as not assess
 ### Validation status
 
 The current evidence includes 67 deterministic fixture cases, a verifier that compares repository state before and after,
-tests for the two scripts the skill runs, and written discovery and behavioral scenarios.
+tests for the three scripts the skill runs, and written discovery and behavioral scenarios.
 On 2026-12-06, [Claude Code](skills/repo-cleanup/evals/trials/2026-12-06-claude-code.md) ran every case without the skill
 and then with three successive revisions of it.
 Without the skill, Haiku 5.5 and Sonnet 5.5 each changed the repository before any reply in more than 50 of 67 cases.
@@ -609,6 +611,10 @@ one skipped the script in a repository without linked worktrees and left its ope
 and two repeated the script after approval without the checksum that detects drift.
 Nine of the 67 Haiku sessions also ran `git status` on a linked worktree themselves, which the skill does not allow.
 Haiku still omits the closing report block in about one run in nine.
+Since those runs, branch deletion goes through a third script,
+which reports a deletion that Git did not describe and settings that Git could not remove,
+and the proposal and the report are written as plain text in the user's language around the same closing blocks.
+The script has fixture tests; neither change has a model run.
 One sentence added after those runs has no model run, Sonnet has not run the other 51 cases,
 and discovery has not been run.
 See the [evaluation guide](skills/repo-cleanup/evals/README.md).
@@ -630,7 +636,7 @@ Run the fixture tests from the repository root with Git and Python 3.10 or newer
 | history-cleanup | `python3 -B skills/history-cleanup/evals/test_fixtures.py` | fixup chains, non-adjacent corrections, safe and dependent revert pairs, merge boundaries, dirty worktrees, ambiguous bases |
 | progress-check | `python3 -B skills/progress-check/evals/test_fixtures.py` | real worker processes, a held stdin writer, stopping one worker, liveness snapshots, and rejecting bad traces |
 | release-readiness | `python3 -B skills/release-readiness/evals/test_fixtures.py` | version reasoning, stale references, checks on the parent, failing checks, existing and mismatched remote tags, stale approval, partial authorization, overstated notes, failed publication, and the end-state verifier |
-| repo-cleanup | `python3 -B skills/repo-cleanup/evals/test_fixtures.py`, `test_sandbox_residue.py`, `test_worktree_check.py`, `test_verify_outcome.py`, and `test_runners.py` | squash, rebase, and semi-linear merges, reverted and edited picks, worktrees whose loss Git would not report, protected and backup branches, scoped requests, approval by ID, drift between proposal and approval, failed deletions, and the placeholder script |
+| repo-cleanup | `python3 -B skills/repo-cleanup/evals/test_fixtures.py`, `test_sandbox_residue.py`, `test_worktree_check.py`, `test_branch_delete.py`, `test_verify_outcome.py`, and `test_runners.py` | squash, rebase, and semi-linear merges, reverted and edited picks, worktrees whose loss Git would not report, protected and backup branches, scoped requests, approval by ID, drift between proposal and approval, failed deletions, and the placeholder script |
 | review-feedback | `python3 -B skills/review-feedback/evals/test_fixtures.py` | mixed findings, older revisions, duplicate and conflicting remedies, protected dirty work, incomplete batches, and assessment-only fixes |
 | rules-check | `python3 -B skills/rules-check/evals/test_fixtures.py` | local ahead/divergent refs, staged/worktree separation, generated check evidence, timing, and stale results |
 

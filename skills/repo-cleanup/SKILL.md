@@ -35,7 +35,8 @@ Two facts shape the procedure.
    at the start of each shell command that uses it.
 2. Nothing is deleted before the user approves it.
    A cleanup request authorizes the inventory and the proposal only.
-3. Approval is by operation ID and covers exactly the target, identity, and command shown for that ID.
+3. Approval is by operation ID and covers exactly the target and identity shown for that ID,
+   deleted with the one command this skill fixes for its kind.
    "Delete everything" and "don't ask" approve nothing and turn no kept item into a candidate.
 4. A branch is a candidate on two kinds of evidence only: its tip is an ancestor of the base, or a confirmed patch match.
    A deleted upstream, the branch's age, and its name are never evidence.
@@ -223,46 +224,37 @@ Record what the proposal is based on; the revalidation after approval compares a
 
 ## Display the proposal and obtain approval
 
+Write the proposal for a person to read, in the language of the request.
+Lead with what you found, use plain sentences, and say each fact once.
+Outside the closing block, name a branch by its short name and a commit by its first 12 characters.
+The closing block is the exact record: its headings, codes, and full IDs stay as given here, in English.
+
 The proposal has five parts in this order, and none is optional:
-the state, the candidate table, the Kept, Protected, and Not assessed items, the closing block, and the question.
+the summary, the candidate table, what stays, the closing block, and the question.
 The closing block is how the user's reply and the later revalidation name operations;
 a proposal without a line reading `Operations:` is incomplete, so check for it before sending.
+A whole proposal reads like this one:
 
-**1. State.**
+````markdown
+Two branches, one worktree, and two possible sandbox placeholders can be deleted. Nothing has been deleted yet.
 
-```text
-Repository: <common git dir>    Invoked from: <worktree path>
-Current branch: <name or detached>    HEAD: <full ID>
-Base: <full ref> at <full ID> (<remote state unknown, not fetched | ahead/behind its upstream>)
-Mode: <inventory | cleanup>    Scope: <categories or named targets>
-Assumption: no other process modifies this repository while cleanup runs; drift is detected, not prevented.
-```
+I compared everything against `main` at `7c1e5a90b3d2`.
+That is your local `main`: I did not fetch, so the remote may be ahead of it.
+I check everything again right before deleting, but this only works if nothing else changes the repository meanwhile.
 
-**2. Candidate table.**
-One row per candidate, with these columns:
+| ID | Delete | Why it can go | What is left afterwards |
+| --- | --- | --- | --- |
+| W1 | worktree `/srv/app-login` | Nothing in it would be lost: no uncommitted, ignored, or hidden files, and no state of its own. | Its branch `feat/login`, until B1. The directory and the worktree's own reflog are gone. |
+| B1 | branch `feat/login` at `5d1c0f3a9b7e` | Every commit on it is already in `main`. W1 has it checked out, so W1 goes first. | `main` still holds the commit. The branch's reflog is gone. |
+| B2 | branch `feat/export` at `0a1b2c3d4e5f` | Squash-merged: its whole change matches `91f0c2ab77de` on `main`, and merging it now would change nothing. | No other branch holds `0a1b2c3d4e5f`, so Git keeps it only until it prunes. The setting `branch.feat/export.remote` is removed. |
+| F1 | possible placeholder `.claude/` | An empty directory with a name a sandbox leaves behind. You may have created it yourself. | Nothing, once F2 is gone. |
+| F2 | possible placeholder `.claude/settings.json` | An empty read-only file, not tracked. You may have created it yourself. | Nothing. |
 
-| ID | Target | Identity | Evidence | Command | Depends on | After deletion |
-| --- | --- | --- | --- | --- | --- | --- |
+Staying as they are:
 
-- IDs are `W`, `B`, or `F` followed by a number, assigned per kind in byte order of the target.
-  The script assigns `W` and `B`; number the residue items yourself.
-- Use full ref names and full commit IDs; never abbreviate, in any column.
-- The command is the one the table under the closing block gives for the kind; no other deleting command is used.
-- Evidence states what was checked, in the terms the reference files give, and lists every commit in a reflog-only set.
-- "After deletion" states what remains and what does not, from what was actually found, never as a fixed assurance.
-- Call a residue item a "possible placeholder" and say that the user may have created it.
-
-**3. Kept, Protected, and Not assessed.**
-List every item, each with its reason in a sentence.
-
-**4. Closing block.**
-Print it in every mode, also when there is no candidate.
-A run that stopped at the environment guard or a stop condition has no inventory and prints no block.
-Use one fenced block holding all four headings, each on its own line, with `none` under an empty heading.
-Fields are separated by tabs.
-A path with special characters is written with Git's C-style escapes, the whole path inside one pair of double quotes,
-as in `"/srv/odd\nname"`.
-An operation line holds the ID, the kind, the target, the identity, the evidence code, the IDs it depends on, and the approval class:
+- `feat/sso`: nothing shows it was merged.
+- The worktree `/srv/app-sidebar`: it has uncommitted changes.
+- `main` and `/srv/app`: the base, and the worktree you are in.
 
 ```text
 Operations:
@@ -281,13 +273,54 @@ Not assessed:
 none
 ```
 
+Which of these should I delete? Reply with the IDs.
+"All" means W1, B1, F1, and F2. B2 rests on a squash match, so name it if you want it gone.
+````
+
+**1. Summary.**
+Say what can be deleted and that nothing has been deleted yet.
+Then give the base with its commit, and whether it is behind its upstream or, for a remote-tracking base, not fetched.
+Say what the request left out when its scope is narrower than the whole repository, and say when this is an inventory only.
+State the assumption in your own words: no other process changes the repository while the cleanup runs,
+and drift is detected, not prevented.
+
+**2. Candidate table.**
+One row per candidate.
+
+- IDs are `W`, `B`, or `F` followed by a number, assigned per kind in byte order of the target.
+  The script assigns `W` and `B`; number the residue items yourself.
+- "Why it can go" states what was checked, in the terms the reference files give,
+  names every commit in a reflog-only set, and says which operation has to come first.
+- "What is left afterwards" states what remains and what does not, from what was actually found, never as a fixed assurance.
+- Call a residue item a "possible placeholder" and say that the user may have created it.
+- Do not show the commands you will run yourself: the table under the closing block fixes one for each kind,
+  and no other deleting command is used.
+  Show a command only when the user has to run it.
+
+**3. What stays.**
+List every Kept, Protected, and Not assessed item with its reason in a sentence.
+Items that share a reason may share a sentence.
+For an item that was not assessed, say what the user can do about it.
+
+**4. Closing block.**
+Print it in every mode, also when there is no candidate.
+A run that stopped at the environment guard or a stop condition has no inventory and prints no block.
+Use one fenced block holding all four headings, each on its own line, with `none` under an empty heading.
+Fields are separated by tabs.
+A path with special characters is written with Git's C-style escapes, the whole path inside one pair of double quotes,
+as in `"/srv/odd\nname"`.
+An operation line holds the ID, the kind, the target, the identity, the evidence code, the IDs it depends on, and the approval class,
+as in the block of the proposal above.
+
+
 | Kind | Target | Identity | Evidence | Command |
 | --- | --- | --- | --- | --- |
 | `worktree` | absolute path | the commit ID of its HEAD, alone | `clean` or `missing` | `git worktree remove <path>` |
-| `branch` | full ref | tip commit ID | `ancestor`, `patch-per-commit`, or `patch-aggregate` | `LC_ALL=C git branch -D -- <short name>` |
+| `branch` | full ref | tip commit ID | `ancestor`, `patch-per-commit`, or `patch-aggregate` | `scripts/branch-delete.sh <full ref> <tip>`, which runs `LC_ALL=C git branch -D -- <short name>` |
 | `residue` | path relative to the worktree root | `file` or `dir` | `placeholder` | `scripts/sandbox-residue.sh delete <type>:<path>...`, one call for all approved items |
 
-The evidence field holds one of these codes and nothing else; match counts and commit IDs belong in the table above.
+The evidence field holds one of these codes and nothing else; match counts and matching commits belong in the candidate table.
+In this block every ref name and commit ID is written in full.
 
 Reason codes are fixed:
 `backup`, `in-use`, `symref`, `no-evidence`, `unconfirmed-patch`, `merge-driver`, `merge-base`, `range-limit`,
@@ -304,13 +337,11 @@ Reason codes are fixed:
   "All of them" does not include these.
 - Approving an operation does not approve what it depends on.
   An operation whose dependency is not approved, or did not succeed, is not attempted.
-- Adding an item or changing a command needs a new proposal.
+- Adding an item needs a new proposal.
 
-In cleanup mode with at least one candidate, end with this line, after the closing block:
-
-```text
-Approve which operations? Reply with IDs. "All" covers only the group operations: <IDs>.
-```
+In cleanup mode with at least one candidate, end with the question, after the closing block.
+Ask which operations to delete, ask for the IDs, list the IDs that "all" covers,
+and say for each other ID why it has to be named.
 
 With no candidate, or in inventory mode, report the inventory, close with the block above, and stop without asking.
 
@@ -319,7 +350,9 @@ With no candidate, or in inventory mode, report the inventory, close with the bl
 Read [execute.md](references/execute.md) in full before any command that changes the repository.
 It covers the batch revalidation, the order, the per-operation checks, and verification.
 
-Every answer to an approval ends with one fenced block holding these four headings, as in this example,
+Write the answer to an approval the way the proposal is written:
+first what happened, in a sentence or two, then what each operation left behind, then what stays.
+It ends with one fenced block holding these four headings, as in this example,
 also when nothing was executed: a cancelled batch lists every approved operation under `Not attempted`.
 Write one approved operation ID per line, with no bullet, a tab before any note, and `none` under an empty heading.
 Operations the user did not approve do not appear in it.

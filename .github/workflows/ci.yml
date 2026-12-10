@@ -54,6 +54,7 @@ jobs:
           python -B skills/repo-cleanup/evals/test_fixtures.py
           python -B skills/repo-cleanup/evals/test_sandbox_residue.py
           python -B skills/repo-cleanup/evals/test_worktree_check.py
+          python -B skills/repo-cleanup/evals/test_branch_delete.py
           python -B skills/repo-cleanup/evals/test_verify_outcome.py
           python -B skills/repo-cleanup/evals/test_runners.py
       - name: Test portable evaluation preparation

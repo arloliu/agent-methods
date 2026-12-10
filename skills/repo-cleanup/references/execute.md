@@ -1,7 +1,8 @@
 # Execute and verify
 
 Read this file in full after the user approves operation IDs and before any command that changes the repository.
-An approval covers the listed IDs with the target, identity, and command shown beside them, and nothing else.
+An approval covers the listed IDs, each with the target and identity shown for it
+and the command this skill fixes for its kind, and nothing else.
 
 ## Before the first change
 
@@ -82,27 +83,38 @@ Revalidate each of these against the approved values:
   and `Reflog-only:` must list the same commits for it as the proposal did.
   The ID may differ once an earlier operation of the batch is done.
 
-Read the configuration that deletion removes first, so the report can list it:
+Then delete it with the script, one call per branch:
 
 ```sh
-G config --get-regexp '^branch\.<name>\.'
-LC_ALL=C git branch -D -- <short name> || echo "FAILED: stop here; every later approved operation is not attempted"
+scripts/branch-delete.sh <full ref> <approved tip>
 ```
 
-Pass the name as one argument after `--`.
+Pass the full ref and the full commit ID as two arguments.
+The script confirms the tip once more, lists the branch's settings, runs `LC_ALL=C git branch -D -- <short name>`,
+and reads Git's answer itself, so a host that rewrites commands or filters their output cannot hide the result.
 `git branch -D` is Git's forced deletion.
 It is used because Git's own safe deletion compares against the current HEAD and upstream, not against the base,
 so it both refuses branches this skill has confirmed and accepts ones it has not.
 Eligibility comes only from the checks above.
+Never delete a branch with any other command.
 
-- Git refuses, for example because a worktree checked the branch out meanwhile: record `failed` and stop.
-- On success, confirm with `G show-ref --verify <full ref>` that the ref is gone.
-  Resolve the `was <abbrev>` in Git's output to a full ID and compare it with the approved tip.
-- A different, missing, or unresolvable `was` value: record `unverified`, report what was observed, and stop.
-  Do not recreate the branch, and do not claim it was restored.
+Go by the last line the script prints, not by its exit status or by anything else in the output:
+
+| Last line starts with | What happened | Record |
+| --- | --- | --- |
+| `DELETED` | The ref is gone, Git named the approved commit, and no setting of the branch is left | `done`; the `config` lines are the settings that were removed |
+| `CONFIG-LEFT` | The branch is deleted, but the settings on the `left` lines are still there: Git could not write its configuration file | `failed`, with the note `branch deleted, settings left`; stop |
+| `UNVERIFIED` | The ref is gone, but Git did not name the approved commit | `unverified`; report the line and stop |
+| `FAILED` | The branch is still there, for example because a worktree checked it out meanwhile or a hook refused | `failed`; stop |
+| anything else, or nothing | There is no verdict | `unverified`; report whether `G show-ref --verify <full ref>` still finds the ref, and stop |
+
+- After `CONFIG-LEFT`, do not remove the settings yourself, and do not go on to the next operation.
+  Give the user `git config --remove-section 'branch.<short name>'` to run where the configuration file can be written,
+  and say that a lock file or a restricted environment is the usual cause.
+- After `UNVERIFIED`, do not recreate the branch, and do not claim it was restored.
   Give the user `git branch <name> <approved ID>` to run if they choose.
 
-An equal `was` value shows which commit the ref held when Git deleted it.
+`DELETED` shows which commit the ref held when Git deleted it.
 It rests on the assumption that nothing else was writing to the repository.
 
 ## Residue
@@ -129,11 +141,28 @@ Do not claim anything about what was not observed, such as file content in other
 
 ## Report
 
-List, for each deleted branch, its full commit ID, what still reaches that commit, and the configuration that was removed.
-For each removed worktree, repeat what removal did not preserve.
-Repeat the Kept, Protected, and Not assessed items and the assumption from the proposal.
+Write the report for a person to read, in the language of the request, the way the proposal is written:
+plain sentences, short branch names, and the first 12 characters of a commit ID.
+Say first what happened, then for each operation what it left behind, then what stays.
+
+- For each deleted branch: its commit, what still reaches that commit, and the settings that were removed.
+- For each removed worktree: what removal did not preserve.
+- For each failure: the state actually observed, and what the user can do about it.
+- The Kept, Protected, and Not assessed items of the proposal, briefly, and the assumption it rested on.
+
 End with the closing block that [SKILL.md](../SKILL.md#act-after-approval) gives, every heading present and no bullets,
-also when the batch was cancelled or nothing ran:
+also when the batch was cancelled or nothing ran.
+A whole report reads like this one:
+
+````markdown
+The worktree `/srv/app-login` is removed. The branch `feat/login` is still there, so the cleanup is not complete.
+
+- W1: the directory and its record are gone, along with the worktree's own reflog.
+- B1: Git refused, because `/srv/app-review` has the branch checked out now. It is unchanged at `5d1c0f3a9b7e`.
+- B2: not tried, because I stop at the first failure.
+
+Everything else is as it was: `feat/sso` and `/srv/app-sidebar` stay, and so do `main` and `/srv/app`.
+I assumed nothing else was changing the repository while this ran.
 
 ```text
 Done:
@@ -145,3 +174,4 @@ B2
 Unverified:
 none
 ```
+````
