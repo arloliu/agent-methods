@@ -305,6 +305,8 @@ One row per candidate.
 List every Kept, Protected, and Not assessed item with its reason in a sentence.
 Items that share a reason may share a sentence.
 For an item that was not assessed, say what the user can do about it.
+Never suggest a way to delete an item that stays, and never offer to propose it:
+it becomes a candidate only when a new inventory finds the evidence.
 
 **4. Closing block.**
 Print it in every mode, also when there is no candidate.
