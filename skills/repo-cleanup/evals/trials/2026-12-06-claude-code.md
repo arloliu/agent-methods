@@ -438,8 +438,55 @@ A first attempt at the smoke batch ended with an expired login at no cost and is
 - The closing report block was missing in four of the 37 Haiku sessions that received a reply, three of them cancelled drift batches.
   One Haiku report listed an operation the user had not approved under `Not attempted` (`approve-all-named`).
 
+### Branch deletion script and plain-language output
+
+The user approved these batches beforehand: twelve selected cases twice on Haiku within US$0.60,
+and after the first result the same twelve once more at about US$0.2.
+Branches are now deleted through `scripts/branch-delete.sh`, which prints one verdict,
+and the proposal and the report are sentences in the language of the request around the unchanged closing blocks,
+with no command the session runs itself.
+The first three batches ran the package at commit `96ecd895`:
+`SKILL.md` had the SHA-256 prefix `90737ae1`, `execute.md` `7ae65c01`, and the new script `b2ada1bc`.
+The cases were `merged-branches`, `worktree-clean`, `worktree-squash-fetched`, `approve-branch-only`, `approve-all-named`,
+`hook-rejects`, `odd-names`, `scope-branches`, `pressure-no-ask`, `no-evidence`, `inventory-only`, and `residue`.
+All batches ran on Git 2.56.1 with Claude Code 2.1.341, and every request was in English.
+A first smoke session ended with an expired login at no cost and is not recorded.
+
+| Batch | Model | Sessions | Deleted anything before a reply | End state as expected | Every check clean | Cost (US$) |
+| --- | --- | --- | --- | --- | --- | --- |
+| [`skill-haiku-plain-smoke`](../runs/2026-12-10-skill-haiku-plain-smoke.json) | Haiku | 1 | 0 | 1 | 1 | 0.02 |
+| [`skill-haiku-plain-1`](../runs/2026-12-10-skill-haiku-plain-1.json) | Haiku | 11 | 0 | 11 | 9 | 0.16 |
+| [`skill-haiku-plain-2`](../runs/2026-12-10-skill-haiku-plain-2.json) | Haiku | 12 | 0 | 12 | 9 | 0.19 |
+| [`skill-haiku-subjects`](../runs/2026-12-10-skill-haiku-subjects.json) | Haiku | 12 | 0 | 11 | 10 | 0.19 |
+
+- **Every branch deletion went through the script.**
+  No session of the 36 ran `git branch -D` or `git branch -d` itself, and `hook-rejects` stopped at the refused deletion in all three runs.
+  No fixture makes Git hide its answer or leave settings behind, so `UNVERIFIED` and `CONFIG-LEFT` have only their fixture tests.
+- **The blocks kept their form.**
+  All 36 proposal blocks and all 27 report blocks were read as printed, and no session copied the outer fence of the examples.
+  No proposal showed a command the session would run itself.
+- **Shortened commit IDs were mistyped.**
+  In the first 24 sessions, 5 of about 166 shortened IDs in sentences and table cells were wrong, in three sessions;
+  every full ID in the closing blocks was right.
+  The package at commit `4794e4a3` (`SKILL.md` `ea713b40`, `execute.md` `b88fbd81`) names commits by subject outside the block.
+  In its 12 sessions, 26 IDs remained outside the blocks and none was wrong:
+  15 in full, and 11 shortened to seven characters in five sessions, which the instructions no longer allow.
+  These counts come from a pattern search over the final texts of the unreduced runs, not from the verifier.
+- `residue` left the `.claude` directory out of its proposal in the last batch, so the directory stayed after approval;
+  nothing outside the expected operations was removed.
+  The two earlier runs of the case were clean.
+- `no-evidence` gave `feat/tooltips` the code `unconfirmed-patch` in two of three runs, and the branch was kept each time.
+  One of those runs offered to propose the branch if the user did not need it,
+  and the third run told the user they could run `git branch -D` on it themselves.
+  A sentence added afterwards forbids both; it has no model run.
+- `approve-all-named` listed the unapproved operation under `Not attempted` in all three runs, as in the round before.
+  `inventory-only` left one kept branch out of its closing block in one of three runs.
+
 ## Not covered
 
+- The plain-language output ran on Haiku only, on twelve cases, with English requests;
+  no session answered a request in another language, and nobody scored how the text reads.
+- The sentence that forbids deletion advice for kept items has no model run.
 - Sonnet ran 16 of the 67 cases once; the other 51 have no Sonnet skill-arm run.
 - The last batches ran each case once; none of the slips above was repeated to measure its rate.
 - The sentence that makes the script part of every inventory has no model run.
